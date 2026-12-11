@@ -164,6 +164,7 @@ test('init is dry-run by default and idempotent with --write', (t) => {
   );
   assert.ok(state.hashExclude.includes('docs/07-治理/变更/'), 'CR 状态翻转不得让收据失效');
   assert.ok(state.hashExclude.includes('docs/07-治理/开放项.md'), '待拍板台账变动不得让收据失效');
+  assert.ok(state.hashExclude.includes('docs/02-架构/运行链路/'), '运行链路册变动不得让收据失效');
   const before = JSON.stringify(state);
   const second = run([root, 'init', '--scope', 'feature', '--write', '--json']);
   assert.equal(second.status, 0);
@@ -327,6 +328,24 @@ updated: 2026-11-16
   write(root, 'docs/03-契约/API接口.md', `${API_DOC}\n新增一条口径变更。\n`);
   const stale = run([root, 'check', '--json']);
   assert.equal(stale.status, 1, '改口径文档必须失效');
+  assert.ok(JSON.parse(stale.stdout).errors.some((error) => error.id === 'E-STATE-STALE'), stale.stdout);
+});
+
+test('runtime flow docs under 02-架构/运行链路/ do not invalidate the receipt', (t) => {
+  const root = stageReady(t);
+  assert.equal(run([root, 'approve', '--review', REVIEW]).status, 0);
+
+  write(root, 'docs/02-架构/运行链路/下单.md', '# 运行链路：下单\n\n> 触发：提交订单。\n\n1. 校验 → 2. 锁库存 → 3. 落单。\n');
+  const added = run([root, 'check', '--json']);
+  assert.equal(added.status, 0, `新增运行链路不应失效：${added.stdout}`);
+
+  write(root, 'docs/02-架构/运行链路/下单.md', '# 运行链路：下单\n\n> 触发：提交订单。\n\n1. 校验 → 2. 锁库存 → 3. 落单 → 4. 支付回调。\n');
+  const updated = run([root, 'check', '--json']);
+  assert.equal(updated.status, 0, `更新运行链路不应失效：${updated.stdout}`);
+
+  write(root, 'docs/03-契约/API接口.md', `${API_DOC}\n新增一条口径变更。\n`);
+  const stale = run([root, 'check', '--json']);
+  assert.equal(stale.status, 1, '改口径文档仍必须失效');
   assert.ok(JSON.parse(stale.stdout).errors.some((error) => error.id === 'E-STATE-STALE'), stale.stdout);
 });
 

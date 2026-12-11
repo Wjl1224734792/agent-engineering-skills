@@ -45,7 +45,29 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <仓库根> snapsho
 
 ## 安装
 
-### 一键投放（推荐）
+### npx 安装（npm）
+
+```bash
+npx agent-engineering-skills --dest <目标仓库>          # 项目级
+npx agent-engineering-skills --user                    # 用户级
+npx agent-engineering-skills --dest <目标仓库> --check  # 只检查差异，不写盘
+```
+
+包名 `agent-engineering-skills`；参数与 `install.mjs` 完全一致，npx 拉取的版本与仓库 `skills/` 同源。
+
+### skills.sh（Agent Skills 目录）
+
+```bash
+npx skills add Wjl1224734792/agent-engineering-skills
+```
+
+只装一个技能：
+
+```bash
+npx skills add Wjl1224734792/agent-engineering-skills --skill project-lifecycle
+```
+
+### 本地投放（推荐）
 
 ```bash
 # 项目级：装进 <目标仓库>/.agents/

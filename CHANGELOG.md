@@ -2,6 +2,33 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.4.0] - 2026-12-11
+
+**npm 分发 + 运行链路收据语义修正。** 新增 `package.json` / `bin`，可用 `npx agent-engineering-skills` 安装；同时修复 v3.3.0 终审 blocking：运行链路册原先仍在 `docs-state` 哈希内，与「派生物不进口径指纹」的承诺冲突。
+
+### Added
+
+- **`package.json`**：name `agent-engineering-skills`，bin 指向 `install.mjs`，files 只带 `skills/` / `scripts/` / `install.mjs` / README / CHANGELOG / LICENSE；零运行时依赖；`prepublishOnly` 跑全量测试。
+- **`tests/package.test.mjs`**：包版本 = CHANGELOG 最新版本；bin 目标存在；files 含 skills/scripts；无 dependencies。
+- **README / README.en**：增加 `npx agent-engineering-skills` 与 `npx skills add Wjl1224734792/agent-engineering-skills` 两条安装路径。
+
+### Fixed
+
+- **运行链路不进口径指纹（v3.3.0 blocking）**：`DEFAULT_HASH_EXCLUDE` 增加 `docs/02-架构/运行链路/`；链路册改到 `docs/02-架构/运行链路/<域>.md` 子目录；`tests/docs-ready.test.mjs` 增加端到端用例（新增 / 更新链路册后收据仍有效，改契约文档仍失效）。
+- **文档口径同步**：`docs-seven-phase.md` 失效清单加入 `docs/02-架构/运行链路/`；`documentation.md` §8.1 注明默认排除项；锚点核对改为评审项 ⑨ / 自检 16 / 预提交清单人工核对（脚本不校验代码 span）；无脚本清单 15 → 16 项；根 AGENTS 指针修正；触发条件四类与结构摘要补 `事务/幂等/补偿`。
+
+### Changed
+
+- 仓库版本 3.3.0 → 3.4.0；技能版本仍 1.6.0（仅文档路径与条款同步，流程行为未变）。
+
+### Compatibility
+
+- `install.mjs` CLI 参数不变；npm 包只是同一目录的打包分发。
+- 运行链路册路径从 `docs/02-架构/运行链路-<域>.md` 改为 `docs/02-架构/运行链路/<域>.md`；v3.3.0 仅在 GitHub tag 存在、未发布到 npm，如已按旧路径建册，改到子目录即可。
+- 新增默认哈希排除项对旧状态文件通过 `effectiveHashExclude` 自动生效（union），无需手改。
+
+- **回退**：`git revert v3.4.0`。
+
 ## [3.3.0] - 2026-12-11
 
 **核心场景运行链路（动态视图）进入七阶段文档体系。** 静态分层图与 AGENTS 功能表只能回答「东西在哪」，回答不了「一次操作怎么跑、失败怎么补偿」。本版在 `02-架构` 增加运行链路节/册，限定触发条件，并明确它是**派生物**：不进口径指纹、不设 blocking 门禁、随代码同批更新。

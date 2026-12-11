@@ -1,0 +1,48 @@
+{
+  "name": "agent-engineering-skills",
+  "version": "3.4.0",
+  "description": "Harness-agnostic engineering skills for AI agents: project lifecycle, systematic debugging, TDD, and verification before completion. Zero-dependency drop-in installer plus documentation gates.",
+  "keywords": [
+    "agent-skills",
+    "ai-agents",
+    "coding-agents",
+    "project-lifecycle",
+    "systematic-debugging",
+    "tdd",
+    "verification",
+    "agents-md",
+    "documentation"
+  ],
+  "license": "MIT",
+  "author": "霖Lin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wjl1224734792/agent-engineering-skills.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Wjl1224734792/agent-engineering-skills/issues"
+  },
+  "homepage": "https://github.com/Wjl1224734792/agent-engineering-skills#readme",
+  "bin": {
+    "agent-engineering-skills": "install.mjs"
+  },
+  "files": [
+    "skills/",
+    "scripts/",
+    "install.mjs",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/ && node --test skills/project-lifecycle/scripts/tests/",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

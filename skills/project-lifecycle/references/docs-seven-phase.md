@@ -24,7 +24,7 @@
 | 阶段 | 放什么 | 不放什么 | 模板（`doc-pipeline/templates/`） |
 |---|---|---|---|
 | `01-需求` | PRD：背景痛点（可量化）/ 数字目标 / In-Out 与批次 / 角色权限 / FR 编号 / AC；FRD：FR→FP 追溯总表 / 字段与校验 / 规则顺序 / 状态流转 / 权限与数据范围 / 错误码号段 | 技术实现（归 02 / 03）；无编号的需求散文 | `PRD.md`、`FRD.md` |
-| `02-架构` | 架构总纲（分层 / 上下文图 / 选型表 / 安全收口点）+ `{X}工程化`（后端 / 前端 / 部署 / AI / 数据）+ 横切域（可观测性 / 性能 / 成本）+ **动态视图（核心场景运行链路：触发 → 步骤 → 失败分支 → 文件锚点）** | 接口字段明细（归 03）；理想架构冒充现状 | `ENGINEERING.md`、`DEPLOYMENT.md`、`OBSERVABILITY.md`、`RUNTIME-FLOW.md` |
+| `02-架构` | 架构总纲（分层 / 上下文图 / 选型表 / 安全收口点）+ `{X}工程化`（后端 / 前端 / 部署 / AI / 数据）+ 横切域（可观测性 / 性能 / 成本）+ **动态视图（核心场景运行链路：触发 → 步骤 → 事务/幂等/补偿 → 失败分支 → 文件锚点）** | 接口字段明细（归 03）；理想架构冒充现状 | `ENGINEERING.md`、`DEPLOYMENT.md`、`OBSERVABILITY.md`、`RUNTIME-FLOW.md` |
 | `03-契约` | 数据模型（ER + 可落库 DDL + 审计 / 幂等 / 软删口径）+ API（BaseURL / 认证 / 信封 / 错误码号段 / 端点清单 / 权限） | 业务规则散文（归 01）；与 ORM schema 不一致的手写字段表 | `DATA-MODEL.md`、`API.md` |
 | `04-专项` | 算法 / AI / 规则引擎 / 领域法规等**有独立口径**的专项 | 无则 `na` 并写理由，不建空目录 | `DESIGN.md` |
 | `05-页面` | `页面设计.md`（IA + 路由表 + 验收锚点）→ **逐页布局稿**（区域 / 栅格 / 断点 / 四态 / 滚动归属）→ `页面详设-<端>.md` + 组件清单 | 视觉 token 数值（只引 `.agents/designs/DESIGN.md`）；只有 P1–Pn 骨架、没有逐页布局 | `PAGE-DESIGN.md`、`PAGE-LAYOUT.md`、`PAGE-DETAIL.md`、`FRONTEND-RULES.md` |
@@ -72,7 +72,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
    |---|---|
    | PRD 的 FR 新增 / 改口径 / 改批次 | FRD 对应 FP + FR↔FP 追溯表 + PRD 版本与修订记录 |
    | FRD 功能点（字段 / 规则 / 状态 / 异常 / 权限） | 契约（数据模型 / API / 错误码）+ 黄金集 + 页面详设 |
-   | 跨层调用 / 事件 / 状态 / 事务边界 | 受影响场景的 `02-架构/运行链路-*.md` + 模块 `AGENTS.md` 功能表指针 |
+   | 跨层调用 / 事件 / 状态 / 事务边界 | 受影响场景的 `02-架构/运行链路/*.md` + 模块 `AGENTS.md` 功能表指针 |
    | 接口 / schema / 错误码 | 契约 + ORM schema 与迁移（schema 是机读唯一事实来源） |
    | 页面 / 组件 / 路由 / 布局 / 断点 | 路由表 + 布局稿 + 详设；视觉 token 只引 `DESIGN.md` |
    | 领域参数（费率 / 上限 / 生效日） | 参数 SSOT 清单 + 需求相关节 + 黄金集期望值 |
@@ -106,7 +106,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 
    `status` 只有 `approved` / `changes-requested`；`blocking` 必须等于评审员给出的数字。**不许改结论不改文档**——那是伪造收据。
 4. **签发**：`docs-ready approve --review <评审记录>`；`docs-ready status` 为 `READY`（`approved=true`、`stale=false`）才允许开始实现类任务。补文档、调研、评审不受限。
-5. **失效与复审**：口径类文档（需求 / 契约 / 数据模型 / 接口 / 页面口径 / 测试方案）改一次，收据立即失效（机检码 `E-STATE-STALE`），必须重跑机检 + 重审；只改 `变更/` / `开放项.md` / `评审状态.md` / `评审记录/` 不影响收据（默认排除项与状态文件自定义项取并集，旧状态文件无需手改；见 [change-records.md §7](change-records.md)）。复审只复核上轮 blocking + 改动后的联动产物，但要重新通读，发现新 blocking 照写；复审记录另起一篇或同篇追加，机读块 `reviewedAt` 更新。变更评审（`kind=change`）的轮次、终止与升级阀见 [layers.md §5](layers.md)。
+5. **失效与复审**：口径类文档（需求 / 契约 / 数据模型 / 接口 / 页面口径 / 测试方案）改一次，收据立即失效（机检码 `E-STATE-STALE`），必须重跑机检 + 重审；只改 `变更/` / `开放项.md` / `评审状态.md` / `评审记录/` 与 `docs/02-架构/运行链路/` 不影响收据（默认排除项与状态文件自定义项取并集，旧状态文件无需手改；见 [change-records.md §7](change-records.md)）。复审只复核上轮 blocking + 改动后的联动产物，但要重新通读，发现新 blocking 照写；复审记录另起一篇或同篇追加，机读块 `reviewedAt` 更新。变更评审（`kind=change`）的轮次、终止与升级阀见 [layers.md §5](layers.md)。
 
 ## 6. 脚本对接（工具集未装时按人工清单）
 
@@ -126,7 +126,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | `docs-ready.mjs <root> approve --review <记录>` | 评审通过后 | 缺机读块 / 未进评审状态表 / 哈希过期都会拒签 |
 | `doc-snapshot.mjs <doc> --next vX.Y` | 基线冻结（范围 / 验收 / 契约口径 major 变化） | **先快照再改口径**；快照文件禁手改（G8 会报） |
 
-**没有脚本时**：按 [documentation.md §8.2](documentation.md) 的 15 项人工清单逐项核对 + 一份独立评审记录 + 自写凭据（状态 / 指纹 / 评审引用 / 时间）。少一项都算没做，不许因为「没脚本」跳过。
+**没有脚本时**：按 [documentation.md §8.2](documentation.md) 的 16 项人工清单逐项核对 + 一份独立评审记录 + 自写凭据（状态 / 指纹 / 评审引用 / 时间）。少一项都算没做，不许因为「没脚本」跳过。
 
 ## 7. 分工与反模式
 

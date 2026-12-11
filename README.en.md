@@ -45,7 +45,29 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <repo-root> snapsho
 
 ## Install
 
-### One command (recommended)
+### npx install (npm)
+
+```bash
+npx agent-engineering-skills --dest <target-repo>          # project level
+npx agent-engineering-skills --user                        # user level
+npx agent-engineering-skills --dest <target-repo> --check  # diff only, no writes
+```
+
+Package name `agent-engineering-skills`; flags match `install.mjs`, and the npx version ships from the same `skills/` tree.
+
+### skills.sh (Agent Skills directory)
+
+```bash
+npx skills add Wjl1224734792/agent-engineering-skills
+```
+
+Install one skill:
+
+```bash
+npx skills add Wjl1224734792/agent-engineering-skills --skill project-lifecycle
+```
+
+### Local install (recommended)
 
 ```bash
 node install.mjs --dest <target-repo>            # project level → <repo>/.agents/ (dir must exist)
