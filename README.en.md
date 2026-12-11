@@ -1,6 +1,6 @@
-# Agent Skills drop-in set (any harness)
+# agent-engineering-skills
 
-> Four harness-agnostic skills plus a zero-dependency documentation gate toolkit: drop them into `.agents/` and **any** harness or model that understands `SKILL.md` follows the same engineering rules.
+> Engineering skills for AI agents (any harness): four harness-agnostic skills plus a zero-dependency documentation gate toolkit. Drop them into `.agents/` and **any** harness or model that understands `SKILL.md` follows the same engineering rules.
 
 [简体中文](README.md) | English
 

@@ -2,6 +2,20 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.4.1] - 2026-12-11
+
+**README 标题改为项目名。** v3.4.0 的 tag / release 已公开，不回写；本次为纯文档 patch，无行为变化。
+
+### Fixed
+
+- `README.md` / `README.en.md` 标题改为 `agent-engineering-skills`，并补一句项目定位；`AGENTS.md` 标题同步为 `agent-engineering-skills`。
+
+### Changed
+
+- 仓库版本 3.4.0 → 3.4.1；技能版本仍 1.6.0。
+
+- **回退**：`git revert v3.4.1`。
+
 ## [3.4.0] - 2026-12-11
 
 **npm 分发 + 运行链路收据语义修正。** 新增 `package.json` / `bin`，可用 `npx agent-engineering-skills` 安装；同时修复 v3.3.0 终审 blocking：运行链路册原先仍在 `docs-state` 哈希内，与「派生物不进口径指纹」的承诺冲突。

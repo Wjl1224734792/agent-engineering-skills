@@ -1,6 +1,6 @@
-# Agent Skills 投放集（通用 harness）
+# agent-engineering-skills
 
-> 四个宿主无关的纯技能 + 一套零依赖文档门禁脚本：投进 `.agents/` 就能让**任何**支持 `SKILL.md` 的 harness 与模型按同一套规范接手、维护、交付项目。
+> 面向 AI 代理的工程技能集（通用 harness）：四个宿主无关的纯技能 + 一套零依赖文档门禁脚本。投进 `.agents/` 就能让**任何**支持 `SKILL.md` 的 harness 与模型按同一套规范接手、维护、交付项目。
 
 简体中文 | [English](README.en.md)
 

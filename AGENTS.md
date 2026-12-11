@@ -1,4 +1,4 @@
-# AGENTS.md — agent-skills 投放集
+# AGENTS.md — agent-engineering-skills
 
 > 全局红线与仓库约定权威在本文件；技能正文在 `skills/`，门禁脚本在 `scripts/`，
 > 仓库契约测试在 `tests/`。偏离就停下说明，不猜。
