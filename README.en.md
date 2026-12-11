@@ -32,7 +32,7 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 | Change records (CR): one file per change, bugs and features in one ledger, four backlog views, legacy migration | `references/change-records.md` | Opening a change, deciding what is next, replacing progress tables |
 | Responsibility layers: nine obligation cards, single-agent fallback, multi-agent assembly, review severity and convergence | `references/layers.md` | Configuring roles / multi-agent work, deciding whether a change can close |
 | Three document classes: size budgets, splitting, read contracts, version snapshots, shrinking | `references/documentation.md` | Docs outgrowing themselves, snapshot or archive work |
-| Seven-phase writing rules and 21 templates (PRD / FRD / API / DATA-MODEL / TEST-PLAN / CHANGE-RECORD …) | `references/doc-pipeline/` | Writing an actual document |
+| Seven-phase writing rules and 22 templates (PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …) | `references/doc-pipeline/` | Writing an actual document |
 
 It also ships two zero-dependency checkers (optional accelerators; without Node, follow the manual checklist in the references — the standard does not drop):
 

@@ -32,7 +32,7 @@
 | 变更记录（CR）：一变更一文件、bug/feature 同轨、backlog 四视图、存量迁移 | `references/change-records.md` | 建单、决定下一步做什么、清理进度总表 |
 | 责任层义务卡：九层职责、单代理兜底、多代理组装、评审分级与收敛 | `references/layers.md` | 配置角色 / 多代理协作、判断能否关单 |
 | 文档三类治理：体积预算、拆册、读契约、版本快照、收缩与删除 | `references/documentation.md` | 文档越写越长、要做快照或归档 |
-| 七阶段写作规范与 21 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
+| 七阶段写作规范与 22 件模板（PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
 
 自带两个零依赖机检脚本（可选加速器；没有 Node 就按 reference 的人工清单执行，标准不降）：
 

@@ -106,7 +106,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 2. **复跑门禁**：最后一次改动后运行 build / typecheck / lint / test（按仓库实际）；报告命令、退出码、关键输出。
 3. **测试诚信**：相关测试全绿；flaky 用重复运行确认并记录；新增/修改测试有红→绿过程或不可测说明。
 4. **diff 自审**：无调试残留、无密钥、无越界文件、无被注释掉的代码、无意外生成物。
-5. **文档按类治理**：行为、接口、配置、运维方式变化时按「活 / 记录 / 基线」三类落档（活文档原地改、记录正文只追加且状态字段可变、基线版本 bump），文档头版本与修订表最新行一致、索引登记的快照齐全；七阶段树在位时按阶段落位并同步 `docs/README.md` 与根 AGENTS 文档索引，M/L 变更的 CR 置 `done` 且验证证据非空；"以后补文档"视为未完成。
+5. **文档按类治理**：行为、接口、配置、运维方式变化时按「活 / 记录 / 基线」三类落档（活文档原地改、记录正文只追加且状态字段可变、基线版本 bump），文档头版本与修订表最新行一致、索引登记的快照齐全；七阶段树在位时按阶段落位并同步 `docs/README.md` 与根 AGENTS 文档索引，跨层调用 / 事件 / 状态 / 事务边界变化时受影响核心场景的运行链路同批更新，M/L 变更的 CR 置 `done` 且验证证据非空；"以后补文档"视为未完成。
 6. **文档门禁**：仓库有文档门禁脚本就跑并贴输出；没有则逐项过 [documentation.md §8.2](references/documentation.md) 的自检清单。
 7. **风险可控**：风险改动有回滚步骤；未验证项逐条列出。
 8. **文档就绪**：动了需求 / 契约 / 接口 / 数据口径 → 文档范围已声明（必需 / 不适用及理由）、空壳与占位符清零、跨文档关键数字一致、追溯无孤儿、有独立评审记录且就绪凭据有效（口径类文档改过就重跑过）；没动 → 交付记录里写明「本次不涉及口径变更，文档未动」。
@@ -168,6 +168,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 - **变更记账（CR）**：一变更一文件，`bug` 与 `feature` 同一张表，`affects: spec|impl` 决定是否过七阶段；S 级不建单（CHANGELOG 一行 + run 任务卡）。任务卡的六项就是 CR 的正文骨架；状态 / 依赖 / 证据与 `backlog --topo` 见 [change-records.md](references/change-records.md)。
 - **评审收敛**：M/L 变更按 [layers.md §5](references/layers.md) 分级、记轮次、blocking 清零；连续两轮无新增才 `done`，第三轮仍有新增 blocking 就停补丁、转设计裁决。
 - **七阶段文档基线（按档位）**：先判 T0 / T1 / T2 / T3，再决定建不建 `docs/01-需求 … 07-治理`；建树与接手八步、七阶段税制、变更入口与联动表、机检 → 独立评审 → 收据的闭环、脚本对接与无脚本降级见 [docs-seven-phase.md](references/docs-seven-phase.md)；写作条款与模板见 [doc-pipeline/README.md](references/doc-pipeline/README.md)。
+- **运行链路（动态视图）**：跨 2+ 模块或 3+ 层的核心场景在 `docs/02-架构/运行链路-<域>.md` 留一页（触发 → 业务步骤 → 实现链路 → 失败分支 → 文件锚点）；它是**派生活文档**，不进口径指纹，规则引用 FRD/契约；改跨层调用 / 事件 / 状态 / 事务边界时同批更新；模块 `AGENTS.md` 功能表只放指针。模板 [RUNTIME-FLOW.md](references/doc-pipeline/templates/RUNTIME-FLOW.md)。
 - **AGENTS 仓库 wiki（两层入口）**：根 `AGENTS.md` 承载全局红线/规范 + 子系统总图 + 文档索引（≤100 行）；每个一级模块目录一份模块 `AGENTS.md` 作为该模块 wiki 页（功能/服务清单、数据资产 schema 映射、局部规范，≤150 行）；**更深目录不再建 AGENTS**，深层代码由模块页功能表指针定位。有 schema/SQL 的模块必写数据资产节（表→schema 权威源+迁移位置，禁抄字段清单）。骨架、落位决策与维护时机见 [repo-wiki.md](references/repo-wiki.md)。
 - **多人并行防冲突**：记录一号一文件（`<类型>-YYYYMMDD-<主题slug>.md` 免取号）、索引按稳定键排序且行短细节外置、同一基线文档版本 bump 串行、口径变更在任务卡声明持有且凭据未重跑不合入、文档随切片小步早合且 run 级状态不进 git——机理与 SOP 见 [repo-wiki.md §5](references/repo-wiki.md)。
 - **单一事实来源**：能链接就不复制；必须复制时标注同步来源。
@@ -219,6 +220,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 - 引入无理由依赖；升级不做回归。
 - 破坏性操作没有回滚；force-push 共享分支。
 - 文档/CHANGELOG 不更新；临时状态成为唯一事实来源。
+- 只维护静态架构图与 AGENTS 功能表，核心场景的运行链路没人写；或把链路写成第二份契约（字段/规则抄一遍）。
 - 把"我改完了"当成交付，不写验证方式与剩余风险。
 - 三类文档用一套规则：活文档越写越长没人拆，记录文档原地反复改。
 - 把版本号写进文件名（`XX-v2.md`）、按时间拆册——造出多份"现版"互相打架。
@@ -257,7 +259,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 - [references/docs-seven-phase.md](references/docs-seven-phase.md) — 七阶段文档树：四档判据（T0–T3）、七阶段税制与模板对应、建树/接手八步、变更入口与联动表、机检 → 独立评审 → 收据闭环、脚本对接与无脚本降级、反模式
 - [references/change-records.md](references/change-records.md) — 变更记录（CR）：五本台账与单元原则、CR 字段与状态机、建单四判据、bug/feature 同轨、关闭清单、backlog 四视图、存量迁移四步与反模式
 - [references/layers.md](references/layers.md) — 责任层义务卡：九层触发 / 产出 / 交接 / 禁止 / 门禁、六条不变量、单代理兜底、多代理组装、severity 分级、判别证据、轮次收敛与升级阀、外部 SOP 接线
-- [references/doc-pipeline/README.md](references/doc-pipeline/README.md) — 七阶段写作规范与模板库：SSOT 地图、改名联动表、各文档必含项、21 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN / CHANGE-RECORD …）
+- [references/doc-pipeline/README.md](references/doc-pipeline/README.md) — 七阶段写作规范与模板库：SSOT 地图、改名联动表、各文档必含项、22 件模板（PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …）
 - 模板：[task-brief.md](assets/task-brief.md)、[decision-record.md](assets/decision-record.md)、[maintenance-report.md](assets/maintenance-report.md)、[handoff.md](assets/handoff.md)、[project-brief.md](assets/project-brief.md)
 - 机检脚本（可选加速，零 npm 依赖）：`scripts/wiki-check.mjs <仓库根>`（AGENTS wiki 结构）、`scripts/docs-check.mjs <仓库根> [fix|snapshot]`（文档治理机检 / 索引重建 / 基线快照）
 
@@ -270,6 +272,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 
 ### 变更记录
 
+- **1.6.0** — 运行链路（动态视图）：新增 [templates/RUNTIME-FLOW.md](references/doc-pipeline/templates/RUNTIME-FLOW.md)；`docs/02-架构` 增加核心场景运行链路节/册（触发 → 业务步骤 → 实现链路 → 失败分支 → 文件锚点），限定跨 2+ 模块 / 3+ 层、核心链路、AI 大改后无法复述、M/L 变更才写；定义为**派生活文档**，不进口径指纹（`documentation.md §8.1`），代码改而链路未改按文档漂移处理；`docs-seven-phase.md` §2 税制 / §3 出口自检 / §4 影响面与联动 / §5 评审项 / §7 反模式，`sync-rules.md` 联动表与维护清单，`repo-wiki.md` 功能表指针与自检，`documentation.md` 三类划分 / 预算 / 失效规则 / 自检 / 反模式 / 落地清单，`SKILL.md` §7 完成定义 / §10 / §14 / §16 同步；模板库 21 → 22，技能 1.5.1 → 1.6.0。
 - **1.5.1** — 终审修复（v3.2.0 的 non-blocking）：G12 拒绝 `变更/` 下非 `archive/` 子目录（`E-CR-SUBDIR`），堵住 CR 逃逸评审 / 证据 / 索引的路径；补测试锁定 `size` 缺省 = M；`CHANGE-RECORD.md` 的 `size` / `review` 注释同步多路径与 `kind`；CHANGELOG / documentation 的「存量不报错」改为「文件本身不报错，残留索引行需 `fix`」。
 - **1.5.0** — 责任层与评审规范：新增 [references/layers.md](references/layers.md)（九层义务卡、六条不变量、单代理兜底、多代理组装、severity 分级、判别证据、轮次与升级阀、外部 SOP 接线）；评审记录模板加 Findings / 轮次 / `kind=docs|change`；G12 扩到 M/L 的 `done`（`kind=change` + `approved` + `blocking=0`），`review` 支持多路径；`docs-gate init` 不再建 `评审记录/README.md`（纯冗余索引）；documentation §5.4 加「落档三问」；§0 / §7 / §10 / §12 / §14 / §16 同步。
 - **1.4.0** — 变更记账换轨：用「一变更一记录（CR）」取代 `执行步骤.md` / `开发顺序.md` 两份批次计划文档。新增 [references/change-records.md](references/change-records.md)（五本台账与单元原则、CR 字段与状态机、建单四判据、bug/feature 同轨、关闭清单、backlog 四视图、迁移四步）；模板库 22 → 21（删 `DEV-ORDER.md` / `EXECUTION-STEPS.md`，加 `CHANGE-RECORD.md`）；`docs-gate` 新增 G12 与 `backlog` 子命令（默认排序 / `--topo` / `--stale` / `--conflicts`），G4 旧两件降为 `W-LEGACY-GOV` 警告；`docs-state` 的 07 必填改为 `开放项.md` / `评审状态.md` / `ADR-索引.md` / `变更/README.md`，哈希排除加入 `变更/` 与 `开放项.md` 且与状态文件自定义项取并集（修掉「改排期失效、改进度豁免」的方向反转，旧状态文件无需手改）；§4 任务卡分级、§7 完成定义第 5 条、§10 新增摘要、§12 新增无脚本降级、§14 补反模式、§16 补参考。旧项目零改动兼容（旧件与旧状态文件均保留，只给警告）。

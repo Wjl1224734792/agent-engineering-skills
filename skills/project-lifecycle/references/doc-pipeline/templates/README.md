@@ -9,7 +9,7 @@
 | 文档类型 | 落位 |
 |---|---|
 | PRD、FRD（功能需求）、业务流程、领域参数清单 | `docs/01-需求/` |
-| 架构设计总纲、{X}工程化.md（架构对象 + **横切域**：安全/可观测性…） | `docs/02-架构/` |
+| 架构设计总纲、{X}工程化.md（架构对象 + **横切域**：安全/可观测性…）、**运行链路（核心场景动态视图）** | `docs/02-架构/` |
 | 部署工程化（环境矩阵/晋级回滚/本地门禁清单） | `docs/02-架构/`（⑥ 主产物） |
 | 数据模型/ER、API 与协议、外部集成 | `docs/03-契约/` |
 | 算法 / AI-Agent / 领域规则专项 | `docs/04-专项/`（名字按项目定） |
@@ -25,6 +25,7 @@
 | PRD | `PRD.md` | 为什么做 / 给谁做 / 做成什么样算成功 |
 | FRD | `FRD.md` | 把 PRD 的 FR 展开成功能点级行为规格 |
 | {X}工程化 | `ENGINEERING.md` | 每个架构对象一份（后端/前端/部署/AI/数据…） |
+| 运行链路 | `RUNTIME-FLOW.md` | 核心场景动态视图：触发 → 业务步骤 → 实现链路 → 失败分支 → 文件锚点 |
 | 可观测性工程化 | `OBSERVABILITY.md` | 日志/trace/指标/告警的横切 SSOT |
 | 部署工程化 | `DEPLOYMENT.md` | 部署单元/环境矩阵/晋级回滚/本地门禁/runbook |
 | API 契约 | `API.md` | 端点、错误码号段、权限注入、专项接口 |
@@ -39,7 +40,7 @@
 | 评审记录 | `REVIEW-RECORD.md` | 结论先行；Findings 分级；轮次与终止；kind=docs/change |
 | 变更记录 | `CHANGE-RECORD.md` | 一变更一文件：问题/AC/非目标/影响面/证据/回滚；状态与 depends 驱动 backlog |
 | 测试方案 | `TEST-PLAN.md` | 测试金字塔/黄金集/NFR 映射/门禁清单 |
-| 提交前自检 | `PRE-COMMIT-CHECKLIST.md` | 23 项打印版检查表 |
+| 提交前自检 | `PRE-COMMIT-CHECKLIST.md` | 24 项打印版检查表 |
 | 受理与澄清 | `01-REQUIREMENT.md` | T2 变更包：原始需求 + 第一性原理四问 + 假设/问题台账 |
 | 变更证据 | `04-EVIDENCE.md` | T2 变更包：verify/baseline/browser 证据索引 |
 | 变更记录 | `05-RECORD.md` | T2 变更包：改了什么/为什么/文档更新/决策/遗留 |
@@ -48,6 +49,7 @@
 
 - **T2 受理**：`01-REQUIREMENT.md` 是 Stage 0 的落盘模板；M/L/二义需求先过第一性原理四问与最多 3 个 P0 提问预算（技能 Stage 0.1），S 级不追问、直接按默认推进。
 - **PRD/FRD 的验收条目**最终收敛到 `02-spec.md` 的 AC，由 `docs-ready check` 机检；模板里的 AC 只做来源追溯，不另立第二套验收口径。
+- **RUNTIME-FLOW 是派生活文档**：从代码回填，不进口径指纹；② 架构阶段写场景、业务步骤与失败分支，④ 实现阶段回填文件锚点与测试映射；模块 `AGENTS.md` 功能表只放指针，不复制链路正文。
 - **PAGE-LAYOUT 的验收脚本**交给浏览器验收环节，判定证据写 `browser-evidence.json`；四项证据（入口/观察/截图/对照基准 + 工具）是该文件的补充检查清单。
 - **TEST-PLAN 的门禁**用项目自己的命令（flaky 用重复运行确认）；不要另写一套门禁配置。
 - **DEPLOYMENT 的「本地门禁清单」**只列本地命令（lint/typecheck/test/build），不生成 `.github/workflows`；需要提交前拦截时用可选 git hook。
