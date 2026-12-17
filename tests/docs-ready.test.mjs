@@ -476,6 +476,268 @@ test('a stale receipt can be re-issued after a legitimate document edit', (t) =>
   assert.equal(run([root, 'status', '--json']).status, 0);
 });
 
+test('prd/ 与 frd/ 子目录被递归识别，history / archive / _draft 被跳过', (t) => {
+  const root = project(t);
+  run([root, 'init', '--scope', 'feature', '--require', '01-需求', '--write']);
+  write(root, 'docs/01-需求/ROADMAP.md', `# 路线图
+
+## 阶段总览
+
+| 阶段 | 目标 | 范围 | 状态 | PRD | FRD | 退出标准 |
+|---|---|---|---|---|---|---|
+| P1 导出 | 自助导出 | 筛选导出 | active | prd/PRD-P1-导出.md | frd/FRD-P1-导出.md | 导出功能通过验收 |
+
+阶段目标、范围与退出标准以本文件为准；任务拆解与进度不写进路线图。
+`);
+  write(root, 'docs/01-需求/prd/PRD-P1-导出.md', `# PRD-P1-导出
+
+## 背景与痛点
+
+运营每周手工整理导出数据，平均耗时三小时且口径不一致，导致对账差异重复出现；本期希望业务方能够自助完成筛选导出，把口径收敛到服务端一处。
+
+## 功能需求
+
+- FR-1 按筛选条件导出 CSV，单次上限十万行，超出上限时拒绝请求且不产生部分文件
+- FR-2 导出任务记录操作人、筛选条件、行数与结果状态，便于后续审计与复核
+
+## 验收标准
+
+- AC1 导出接口返回成功并生成可打开的文件
+- AC2 超过上限返回明确错误码且不产生半成品文件
+`);
+  write(root, 'docs/01-需求/frd/FRD-P1-导出.md', `# FRD-P1-导出
+
+## 追溯总表
+
+| FR | FP | 说明 |
+|---|---|---|
+| FR-1 | FP-1.1 | CSV 筛选导出与分页 |
+| FR-2 | FP-2.1 | 导出审计记录 |
+
+## 逐功能点
+
+### FP-1.1 CSV 筛选导出
+
+- 输入：时间区间、状态、目标行数上限
+- 校验：上限十万行，超出返回错误码，不落半成品文件
+- 处理规则：先校验再取数，取数走流式处理，避免一次性载入内存
+- 输出：CSV 文件流，字段顺序固定，表头使用中文列名
+
+### FP-2.1 导出审计记录
+
+- 输入：操作人、筛选条件、导出行数、结果状态
+- 处理规则：导出完成后追加一条审计记录，失败也记录失败原因
+`);
+  // 历史快照 / 归档 / 草稿不应被当作现版需求文档检查（含占位符也不报错）
+  write(root, 'docs/01-需求/history/PRD-old.md', '# 旧版\n\n{{PLACEHOLDER}}\n');
+  write(root, 'docs/01-需求/archive/PRD-archive.md', '# 归档\n\nTBD\n');
+  write(root, 'docs/01-需求/prd/_draft/PRD-draft.md', '# 草稿\n\n{{TBD}}\n');
+  const res = run([root, 'check', '--json']);
+  assert.equal(res.status, 0, res.stdout);
+  const parsed = JSON.parse(res.stdout);
+  assert.ok(!parsed.errors.some((e) => /PLACEHOLDER|THIN|MISSING/.test(e.id)), res.stdout);
+  assert.ok(!parsed.warnings.some((w) => w.id === 'W-ROADMAP-MISSING'), res.stdout);
+});
+
+test('多个 PRD 缺路线图给 W-ROADMAP-MISSING warning，补 ROADMAP 后消失', (t) => {
+  const root = project(t);
+  run([root, 'init', '--scope', 'feature', '--require', '01-需求', '--write']);
+  const prd = (fr, title) => `# ${title}
+
+## 背景与痛点
+
+现有流程需要人工重复整理数据，每周耗费大量时间并且口径不统一，导致业务复核困难；本期希望通过系统化能力把流程固化下来，减少人工操作与对账差异。运营团队每周需要处理多个批次的导入导出任务，每次都要手工核对字段顺序、数量上限与权限范围，出错后很难定位原因，也没有统一的审计记录可以复核。
+
+## 功能需求
+
+- ${fr} ${title} 的核心行为必须可被测试验证，边界条件明确写出错误码与可观察结果；超过上限、格式非法、权限不足等异常路径都要有明确响应，不得产生部分成功的数据残留。
+- ${fr} 的操作过程需要记录操作人、时间、输入摘要与结果状态，便于后续审计与问题追查。
+
+## 验收标准
+
+- AC1 正常输入返回预期结果，异常输入被明确拒绝，操作可追溯、可复核
+- AC2 超过上限或权限不足时不产生副作用，并返回可操作的错误信息
+`;
+  write(root, 'docs/01-需求/prd/PRD-P1-导出.md', prd('FR-1', '导出'));
+  write(root, 'docs/01-需求/prd/PRD-P2-导入.md', prd('FR-2', '导入'));
+  write(root, 'docs/01-需求/frd/FRD-P1-P2.md', `# FRD 导出与导入
+
+## 追溯总表
+
+| FR | FP | 说明 |
+|---|---|---|
+| FR-1 | FP-1.1 | 导出 |
+| FR-2 | FP-2.1 | 导入 |
+
+## 逐功能点
+
+### FP-1.1 导出
+
+输入筛选条件并输出文件，校验失败返回错误码，处理规则与权限范围明确，输出可审计。导出前先校验行数上限与筛选条件，再按固定字段顺序流式输出，避免一次性载入全部数据造成内存压力；操作人、筛选条件、行数与结果状态写入审计记录。
+
+### FP-2.1 导入
+
+输入文件并校验格式，失败时回滚，成功时写入并记录操作日志，权限与数据范围明确。导入按批次逐行校验，任意一行失败时整批回滚并返回错误行号与原因，成功时写入数据并追加操作日志，确保重复提交不会产生重复记录。
+`);
+  const before = run([root, 'check', '--json']);
+  assert.equal(before.status, 0, before.stdout);
+  assert.ok(JSON.parse(before.stdout).warnings.some((w) => w.id === 'W-ROADMAP-MISSING'), before.stdout);
+
+  write(root, 'docs/01-需求/ROADMAP.md', `# 路线图
+
+## 阶段总览
+
+| 阶段 | 目标 | 范围 | 状态 | PRD | FRD | 退出标准 |
+|---|---|---|---|---|---|---|
+| P1 导出 | 自助导出 | 筛选导出 | done | prd/PRD-P1-导出.md | frd/FRD-P1-P2.md | 导出可用 |
+| P2 导入 | 批量导入 | 文件导入 | planned | prd/PRD-P2-导入.md | frd/FRD-P1-P2.md | 导入可用 |
+`);
+  const after = run([root, 'check', '--json']);
+  assert.equal(after.status, 0, after.stdout);
+  assert.ok(!JSON.parse(after.stdout).warnings.some((w) => w.id === 'W-ROADMAP-MISSING'), after.stdout);
+});
+
+test('非 01-需求 阶段不递归：运行链路占位不阻断，嵌套文件不能顶替必填件', (t) => {
+  const root = project(t);
+  run([root, 'init', '--scope', 'feature', '--require', '02-架构', '--write']);
+  const arch = `# 架构总纲
+
+分层为接入层、领域层、数据层三层，依赖方向自上而下，禁止反向依赖与循环依赖；外部系统通过适配器接入，领域层不依赖具体框架与数据库实现，所有跨层调用都通过明确接口完成，便于替换与测试。认证与权限收口在接入层完成，数据访问统一经过仓储层，错误码与日志字段遵循全局契约，部署形态保持可水平扩展，关键路径具备可观测性与回滚方案。跨模块协作只通过公开接口和领域事件进行，模块内部实现可以独立重构；数据模型以 schema 为唯一事实来源，迁移脚本按顺序管理，禁止手改已应用迁移；所有外部依赖集中封装在适配器层，便于测试替换与故障隔离。
+`;
+  const eng = `# 工程化
+
+项目采用统一的构建与检查命令：安装、启动、测试、静态检查与类型检查均可本地执行；目录结构按模块划分，配置通过环境变量注入，不在代码里硬编码密钥；关键路径有可观测日志与错误码约定。开发默认配置面向本地可运行，生产标准配置面向可扩展与可运维；依赖升级与安全审计按周期执行，生成物不手改，锁文件由包管理器维护，变更通过同一批文档与测试同步落档。测试分层覆盖单元、集成与关键路径端到端场景，新增行为先写失败测试再实现；提交前执行统一门禁并粘贴真实输出，失败不得跳过或弱化断言，环境问题与代码缺陷分开记录，确保持续可维护。
+`;
+  write(root, 'docs/02-架构/架构总纲.md', arch);
+  write(root, 'docs/02-架构/工程化.md', eng);
+  // 运行链路是派生命中子目录：即使含占位符也不该被 docs-ready 当成现版必填文档扫描
+  write(root, 'docs/02-架构/运行链路/订单链路.md', '# 运行链路\n\n待补\n');
+  const ok = run([root, 'check', '--json']);
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.ok(!JSON.parse(ok.stdout).errors.some((e) => e.id === 'E-DOC-PLACEHOLDER'), ok.stdout);
+
+  // 删掉顶层架构总纲，用嵌套的「架构-链路补充.md」不能顶替 *架构*.md 必填件
+  rmSync(join(root, 'docs/02-架构/架构总纲.md'));
+  write(root, 'docs/02-架构/运行链路/架构-链路补充.md', arch);
+  const bad = run([root, 'check', '--json']);
+  assert.equal(bad.status, 1, bad.stdout);
+  assert.ok(JSON.parse(bad.stdout).errors.some((e) => e.id === 'E-DOC-MISSING'), bad.stdout);
+});
+
+test('跨 PRD/FRD 重复 FR/FP 编号给 W-TRACE-DUP，strict 升 E-TRACE-DUP', (t) => {
+  const root = project(t);
+  run([root, 'init', '--scope', 'feature', '--require', '01-需求', '--write']);
+  write(root, 'docs/01-需求/ROADMAP.md', '# 路线图\n\n| 阶段 | 目标 | 状态 |\n|---|---|---|\n| P1 | 导出 | active |\n| P2 | 导入 | planned |\n');
+  const long = (title, id) => `# ${title}
+
+## 背景与痛点
+
+现有流程需要人工重复整理数据，每周耗费大量时间且口径不统一，导致业务复核困难；本期希望通过系统化能力把流程固化下来，并补齐异常路径与审计记录，便于后续核对。运营团队每周需要处理多个批次的导入导出任务，每次都要手工核对字段顺序、数量上限与权限范围，出错后很难定位原因，也没有统一的审计记录可以复核。
+
+## 功能需求
+
+- ${id} 核心行为可被测试验证，边界条件明确写出错误码与可观察结果，超过上限或权限不足时不得产生部分成功的数据残留；重复提交、并发修改与失败回滚都要保持幂等并可追溯。
+
+## 验收标准
+
+- AC1 正常输入返回预期结果，异常输入被明确拒绝，操作可追溯、可复核。
+- AC2 超过上限或权限不足时不产生副作用，并返回可操作的错误信息。
+`;
+  write(root, 'docs/01-需求/prd/PRD-P1-导出.md', long('PRD-P1-导出', 'FR-1'));
+  write(root, 'docs/01-需求/prd/PRD-P2-导入.md', long('PRD-P2-导入', 'FR-1'));
+  const frd = (title) => `# ${title}
+
+## 追溯总表
+
+| FR | FP | 说明 |
+|---|---|---|
+| FR-1 | FP-1.1 | 核心流程 |
+
+## 逐功能点
+
+### FP-1.1 核心流程
+
+输入必要参数并校验边界，失败返回错误码，成功写入结果并记录审计日志；权限与数据范围按认证凭据解析，重复提交保持幂等，输出可复核。导出前先校验行数上限与筛选条件，再按固定字段顺序流式输出，避免一次性载入全部数据造成内存压力；操作人、筛选条件、行数与结果状态写入审计记录。
+`;
+  write(root, 'docs/01-需求/frd/FRD-P1-导出.md', frd('FRD-P1-导出'));
+  write(root, 'docs/01-需求/frd/FRD-P2-导入.md', frd('FRD-P2-导入'));
+
+  const loose = run([root, 'check', '--json']);
+  assert.equal(loose.status, 0, loose.stdout);
+  const looseIds = JSON.parse(loose.stdout).warnings.map((w) => w.id);
+  assert.ok(looseIds.includes('W-TRACE-DUP'), loose.stdout);
+  assert.ok(JSON.parse(loose.stdout).warnings.some((w) => /FR-1/.test(w.message)), loose.stdout);
+
+  const strict = run([root, 'check', '--strict', '--json']);
+  assert.equal(strict.status, 1, strict.stdout);
+  assert.ok(JSON.parse(strict.stdout).errors.some((e) => e.id === 'E-TRACE-DUP'), strict.stdout);
+});
+
+test('跨期引用（非定义位）不触发 W-TRACE-DUP', (t) => {
+  const root = project(t);
+  run([root, 'init', '--scope', 'feature', '--require', '01-需求', '--write']);
+  write(root, 'docs/01-需求/ROADMAP.md', '# 路线图\n\n| 阶段 | 目标 | 状态 |\n|---|---|---|\n| P1 | 导出 | done |\n| P2 | 导入 | active |\n');
+  write(root, 'docs/01-需求/prd/PRD-P1-导出.md', `# PRD-P1-导出
+
+## 背景与痛点
+
+运营团队每周需要人工整理导出数据，平均耗时数小时且口径不统一，导致对账差异反复出现；本期需要把筛选导出能力固化到服务端，统一字段顺序、数量上限与权限校验，并留下可复核的审计记录，减少人工操作与跨团队沟通成本。
+
+## 功能需求
+
+- FR-1 按筛选条件导出数据，返回可打开的文件并记录审计日志；超过上限时拒绝且不产生部分文件，错误码与提示语明确，权限范围按认证凭据解析，重复提交保持幂等，操作可追溯。
+`);
+  write(root, 'docs/01-需求/prd/PRD-P2-导入.md', `# PRD-P2-导入
+
+## 背景与痛点
+
+业务方需要批量导入既有数据，手工录入容易出错且难以回溯；本期需要提供可校验、可回滚、可审计的导入能力，任何一行失败时整批回滚并返回明确行号，成功时写入数据并记录操作日志，重复提交不能产生重复记录。
+
+## 功能需求
+
+- FR-2 导入文件并校验格式，失败时整批回滚并返回错误行号；成功时写入数据并记录操作日志，权限与数据范围明确，重复提交保持幂等。
+
+## 跨期依赖
+
+复用 P1 已交付的 FR-1 导出能力与数据契约，不重复定义；本文件只定义 P2 的导入行为。
+`);
+  write(root, 'docs/01-需求/frd/FRD-P1-导出.md', `# FRD-P1-导出
+
+## 追溯总表
+
+| FR | FP | 说明 |
+|---|---|---|
+| FR-1 | FP-1.1 | 导出 |
+
+## 逐功能点
+
+### FP-1.1 导出
+
+输入筛选条件并输出文件，校验失败返回错误码，处理规则与权限范围明确，输出可审计。导出前先校验行数上限与筛选条件，再按固定字段顺序流式输出，避免一次性载入全部数据造成内存压力；操作人、筛选条件、行数与结果状态写入审计记录，权限与数据范围按认证凭据解析，重复提交保持幂等。
+`);
+  write(root, 'docs/01-需求/frd/FRD-P2-导入.md', `# FRD-P2-导入
+
+## 追溯总表
+
+| FR | FP | 说明 |
+|---|---|---|
+| FR-2 | FP-2.1 | 导入 |
+
+## 逐功能点
+
+### FP-2.1 导入
+
+输入文件并校验格式，失败时回滚，成功时写入并记录操作日志，权限与数据范围明确。导入按批次逐行校验，任意一行失败时整批回滚并返回错误行号与原因；成功时写入数据并追加操作日志，重复提交不会产生重复记录，权限不足时在写入前拒绝并返回可操作提示。
+
+## 跨期依赖
+
+导入流程复用 P1 的 FP-1.1 导出格式约定，仅引用不复用编号定义。
+`);
+  const res = run([root, 'check', '--json']);
+  assert.equal(res.status, 0, res.stdout);
+  assert.ok(!JSON.parse(res.stdout).warnings.some((w) => w.id === 'W-TRACE-DUP'), res.stdout);
+});
+
 test('an unknown subcommand exits 2', (t) => {
   const root = project(t);
   const res = run([root, 'bogus']);

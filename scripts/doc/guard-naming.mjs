@@ -2,8 +2,8 @@
 /**
  * guard-naming.mjs — 代码产物命名守卫（通用）。
  *
- * 规则：文件名编码「做什么」，不编码「第几批」。波次/工单/优先级/批次编号属于进度元数据，
- * 应写变更单（CR）与评审记录，不写进代码产物名字。
+ * 规则：文件名编码「做什么」，不编码「第几批 / 第几期」。波次/工单/优先级/批次/分期/期次编号属于进度元数据，
+ * 应写路线图/PRD/FRD/CR 与评审记录，不写进代码产物名字。
  *
  * 用法：
  *   node guard-naming.mjs <root> [--baseline <file>] [--init] [--force] [--json]
@@ -36,19 +36,20 @@ if (!existsSync(root) || !lstatSync(root).isDirectory()) {
 }
 
 const EXCLUDE_SEGMENTS = new Set([
-  '.git', '.zcode', '.minimax', '.steward', 'docs', 'tmp', 'node_modules', 'dist', 'coverage',
+  '.git', '.agents', '.zcode', '.minimax', '.steward', 'docs', 'tmp', 'node_modules', 'dist', 'coverage',
   'playwright-report', 'test-results', 'generated', '.umi', '.umi-production', '.umi-test',
   '.next', 'build', 'out', 'vendor',
 ]);
 
-const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|astro|sql|prisma|py|go|java|kt|rs|rb|php|cs|swift|css|scss|less|json)$/i;
+const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|astro|sql|prisma|py|go|java|kt|rs|rb|php|cs|swift|css|scss|less|json|sh|bash|ps1|yml|yaml|html|proto|dart|scala|gradle|properties|xml|toml)$/i;
 
 const MARKERS = [
   { id: 'WAVE', pattern: /(?:^|[._\-\s])w\d{1,2}(?:[._\-]?\d{1,2})?(?:[._\-]?s\d{1,2})?(?:[._\-]|$)/i, hint: '波次 / 子批编号（W1、W7.2、W8S3）' },
   { id: 'ISSUE', pattern: /(?:^|[._\-\s])op[-_]?\d{2,}(?:[._\-]|$)/i, hint: '开放项编号（OP-142）' },
-  { id: 'PRIORITY', pattern: /(?:^|[._\-\s])p\d{1,2}(?:[._\-]|$)/i, hint: '优先级 / 子批编号（P1、P2）' },
-  { id: 'BATCH', pattern: /(?:^|[._\-\s])(?:phase|stage|wave)[._\-]?\d{1,2}(?:[._\-]|$)/i, hint: '批量 / 阶段英文词（phase2、stage3）' },
-  { id: 'BATCH_ZH', pattern: /(?:篇[一二三四五六七八九十百零\d]+|第[一二三四五六七八九十百零\d]+批)/, hint: '批次中文标记（篇二十七、第三批）' },
+  { id: 'PRIORITY', pattern: /(?:^|[._\-\s])p\d{1,2}(?:\.\d{1,2})?(?=[._\-\s\u4e00-\u9fff]|$)/i, hint: '优先级 / 分期或子批编号（P1、P2、P2.5、P3-主题）' },
+  { id: 'BATCH', pattern: /(?:^|[._\-\s])(?:phase|stage|wave|sprint|iteration|iter)[._\-\s]?\d{1,3}(?=[._\-\s\u4e00-\u9fff]|$)/i, hint: '阶段 / 迭代英文标记（phase2、stage3、sprint4）' },
+  { id: 'QUARTER', pattern: /(?:^|[._\-\s])(?:20\d{2}[._\-\s]?q[1-4]|q[1-4][._\-\s]?20\d{2})(?=[._\-\s\u4e00-\u9fff]|$)/i, hint: '季度 / 期次标记（2026-q1）' },
+  { id: 'BATCH_ZH', pattern: /(?:^|[._\-\s\u4e00-\u9fff])(?:第?[一二三四五六七八九十百零\d]+期|第[一二三四五六七八九十百零\d]+批|篇[一二三四五六七八九十百零\d]+|阶段[一二三四五六七八九十\d]+|第[一二三四五六七八九十\d]+阶段)(?=[._\-\s\u4e00-\u9fff]|$)/, hint: '中文批次 / 分期标记（第三批、第2期、二期、阶段2、篇二十七）' },
 ];
 
 const hitMarkers = (name) => MARKERS.filter((m) => m.pattern.test(name));

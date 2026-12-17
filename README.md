@@ -32,7 +32,7 @@
 
 > 两者需要本机安装 `ocr` CLI（`npm i -g @alibaba-group/open-code-review`，Git ≥ 2.41）；native 需配置 LLM provider，delegation 不需要 OCR key；PR 模式额外需要 Python 3 与已登录 `gh`。它们是可选加速器，不装也能完整执行核心流程；接入规范见 `references/ai-code-review.md`。来源与许可见各技能目录 `PROVENANCE.md` / `LICENSE`。
 
-`project-lifecycle` 是唯一入口，按需加载文档相关的九套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
+`project-lifecycle` 是唯一入口，按需加载十套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
 
 | 能力 | reference | 何时加载 |
 |---|---|---|
@@ -43,8 +43,9 @@
 | 可执行契约：可机测默认机测、AC `auto/gate/manual`、稳定 ID 双向追溯、规范落门禁与反例 | `references/executable-contracts.md` | 写 AC / 测试方案、把规范变成机检 |
 | 外部 AI 评审接线：OCR native/delegation、claim 核实、severity 映射、独立性与降级 | `references/ai-code-review.md` | 接入 OCR、处理外部 finding |
 | 人类协作工作流：单人开发 vs 团队成员分工、所有权、多分支并行与合并、冲突处置、main 常绿 | `references/team-workflow.md` | 自己开发或与团队成员分工、多分支并行合并、评审交接 |
+| 业务驱动分期：滚动路线图、最小不变量骨架、业务价值纵切、每期架构腐化检查、业务定制型最小文档集 | `references/phased-development.md` | 业务定制型项目、一期一期开发、没有长期完整形态 |
 | 文档三类治理：体积预算、拆册、读契约、版本快照、收缩与删除 | `references/documentation.md` | 文档越写越长、要做快照或归档 |
-| 七阶段写作规范与 22 件模板（PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
+| 七阶段写作规范与 24 件模板（ROADMAP / PRD / FRD / ARCHITECTURE-SKELETON / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板；分期路线图与 `prd/`、`frd/` 目录规范 |
 
 自带零依赖机检脚本（可选加速器；没有 Node 就按 reference 的人工清单执行，标准不降）：
 
@@ -178,7 +179,7 @@ node --test tests/                                  # 投放集契约 + 断链 +
 node --test skills/project-lifecycle/scripts/tests/  # 技能自带机检脚本
 ```
 
-仓库结构与红线见 [AGENTS.md](AGENTS.md)；变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+仓库结构与红线见 [AGENTS.md](AGENTS.md)；路线图与分期文档见 [ROADMAP.md](ROADMAP.md)、[prd/](prd/)、[frd/](frd/)；变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可
 

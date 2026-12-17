@@ -246,9 +246,40 @@ function globToRegExp(glob) {
   return new RegExp(`^${escaped}$`, 'i');
 }
 
-function matchAny(names, patterns) {
+function matchAny(names, patterns, allowBasename = false) {
   const regs = patterns.map(globToRegExp);
-  return names.some((name) => regs.some((reg) => reg.test(name)));
+  return names.some((name) => {
+    const base = String(name).split('/').pop();
+    return regs.some((reg) => reg.test(name) || (allowBasename && reg.test(base)));
+  });
+}
+
+/** 阶段目录内需要跳过的子目录（快照 / 归档 / 草稿 / 治理记录 / 模板资产由各自门禁处理）。 */
+const PHASE_SKIP_DIRS = new Set(['history', 'archive', '_draft', '变更', '评审记录', 'adr', 'templates', 'assets']);
+
+/**
+ * 递归列出 01-需求 目录下的现版 markdown（相对路径，POSIX）。
+ * 仅 01-需求 使用递归（支持 `prd/`、`frd/` 分期子目录）；跳过 history / archive / 草稿 / 治理记录等。
+ * 其它阶段保持顶层扫描，避免运行链路等派生子目录改变既有门禁语义。
+ */
+function listPhaseFiles(abs, relDir = '', acc = []) {
+  let entries;
+  try {
+    entries = readdirSync(relDir ? join(abs, relDir) : abs, { withFileTypes: true });
+  } catch {
+    return acc;
+  }
+  for (const e of entries) {
+    if (e.name.startsWith('.')) continue;
+    const rel = relDir ? `${relDir}/${e.name}` : e.name;
+    if (e.isDirectory()) {
+      if (PHASE_SKIP_DIRS.has(e.name)) continue;
+      listPhaseFiles(abs, rel, acc);
+    } else if (e.isFile() && e.name.endsWith('.md')) {
+      acc.push(rel);
+    }
+  }
+  return acc;
 }
 
 function readText(path) {
@@ -279,12 +310,30 @@ function checkPhase(root, phase) {
     errors.push({ id: 'E-PHASE-DIR', message: `${phase.id}：目录不存在 ${phase.dir}`, file: phase.dir });
     return { errors, warnings, files: [] };
   }
-  const files = readdirSync(abs).filter((name) => name.endsWith('.md') && !name.startsWith('.'));
+  const allowNested = phase.id === '01-需求';
+  const files = allowNested
+    ? listPhaseFiles(abs)
+    : readdirSync(abs).filter((name) => name.endsWith('.md') && !name.startsWith('.'));
   if (files.length === 0) {
     errors.push({ id: 'E-PHASE-EMPTY', message: `${phase.id}：目录里没有文档（只有占位文件）`, file: phase.dir });
   }
+  // 分期开发约定：多个 PRD 却缺路线图时给 advisory warning，不阻断存量项目。
+  if (phase.id === '01-需求') {
+    const prds = files.filter((name) => /PRD/i.test(name.split('/').pop()));
+    const hasRoadmap = files.some((name) => {
+      const base = name.split('/').pop();
+      return /^ROADMAP.*\.md$/i.test(base) || /路线图/.test(base);
+    });
+    if (prds.length > 1 && !hasRoadmap) {
+      warnings.push({
+        id: 'W-ROADMAP-MISSING',
+        message: '01-需求：存在多个 PRD 但缺路线图（建议补 docs/01-需求/ROADMAP.md 说明阶段、范围与退出标准）',
+        file: phase.dir,
+      });
+    }
+  }
   for (const group of phase.groups ?? []) {
-    if (matchAny(files, group)) continue;
+    if (matchAny(files, group, allowNested)) continue;
     const merged = phase.mergeMarker !== undefined
       && files.some((name) => readText(join(abs, name)).includes(phase.mergeMarker));
     if (merged) {
@@ -309,7 +358,7 @@ function checkPhase(root, phase) {
 
   const requiredDocs = new Set();
   for (const group of phase.groups ?? []) {
-    for (const name of files) if (matchAny([name], group)) requiredDocs.add(name);
+    for (const name of files) if (matchAny([name], group, allowNested)) requiredDocs.add(name);
   }
   for (const name of files) {
     const text = readText(join(abs, name));
@@ -334,24 +383,47 @@ function checkPhase(root, phase) {
 
 const normalizeId = (value) => String(value).replace(/^0+(?=\d)/, '');
 
+/**
+ * 只提取「定义位」的 FR/FP 编号，避免把跨期依赖里的引用（如「复用 P1 的 FR-1」）误判为重复定义。
+ * 定义位 = 标题/列表项以编号开头，或表格首个单元格（FP 另含追溯表的第二列）。
+ */
+function definedIds(text, kind) {
+  const defRe = kind === 'FR'
+    ? /^\s*(?:#{1,6}\s+|(?:[-*+]|\d+[.)])\s+)(?:\*\*)?FR-(\d+(?:\.\d+)?)\b/
+    : /^\s*(?:#{1,6}\s+|(?:[-*+]|\d+[.)])\s+)(?:\*\*)?FP-(\d+(?:\.\d+)?)\b/;
+  const cellRe = kind === 'FR' ? /^FR-(\d+(?:\.\d+)?)$/ : /^FP-(\d+(?:\.\d+)?)$/;
+  const out = new Set();
+  for (const raw of String(text).split(/\r?\n/)) {
+    const m = raw.match(defRe);
+    if (m) { out.add(normalizeId(m[1])); continue; }
+    const line = raw.trim();
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim().replace(/\*\*/g, ''));
+    if (cellRe.test(cells[0] ?? '')) out.add(normalizeId((cells[0].match(/^[A-Z]+-(\d+(?:\.\d+)?)$/) ?? [])[1]));
+    if (kind === 'FP' && cellRe.test(cells[1] ?? '')) out.add(normalizeId((cells[1].match(/^FP-(\d+(?:\.\d+)?)$/) ?? [])[1]));
+  }
+  return out;
+}
+
 /** FR↔FP 追溯：PRD 的每个 FR 必须在 FRD 出现，FRD 的 FP 必须挂在已有 FR 下。 */
 function checkTraceability(root, analyzed, errors, warnings, strict) {
   if (!analyzed.some((entry) => entry.phase.id === '01-需求')) return;
   const dir = join(root, 'docs/01-需求');
-  let files = [];
-  try {
-    files = readdirSync(dir).filter((name) => name.endsWith('.md'));
-  } catch {
-    return;
-  }
-  const prd = files.filter((name) => /PRD/i.test(name));
-  const frd = files.filter((name) => /FRD/i.test(name));
+  const files = listPhaseFiles(dir);
+  const prd = files.filter((name) => /PRD/i.test(name.split('/').pop()));
+  const frd = files.filter((name) => /FRD/i.test(name.split('/').pop()));
   if (prd.length === 0 || frd.length === 0) return;
 
   const frIds = new Set();
+  const frByFile = new Map();
   for (const name of prd) {
-    for (const match of readText(join(dir, name)).matchAll(/\bFR-(\d+(?:\.\d+)?)\b/g)) {
-      frIds.add(normalizeId(match[1]));
+    const text = readText(join(dir, name));
+    for (const match of text.matchAll(/\bFR-(\d+(?:\.\d+)?)\b/g)) frIds.add(normalizeId(match[1]));
+    const ids = definedIds(text, 'FR');
+    for (const id of ids) {
+      if (!id) continue;
+      if (!frByFile.has(id)) frByFile.set(id, []);
+      frByFile.get(id).push(name);
     }
   }
   const frdText = frd.map((name) => readText(join(dir, name))).join('\n');
@@ -365,7 +437,23 @@ function checkTraceability(root, analyzed, errors, warnings, strict) {
       message: `PRD 的 ${orphanFr.map((id) => `FR-${id}`).join('、')} 未在 FRD 出现（追溯断链）`,
     });
   }
-  const fpIds = [...new Set([...frdText.matchAll(/\bFP-(\d+(?:\.\d+)?)\b/g)].map((match) => match[1]))];
+  const dupFr = [...frByFile.entries()].filter(([, owners]) => owners.length > 1);
+  if (dupFr.length > 0) {
+    sink.push({
+      id: strict ? 'E-TRACE-DUP' : 'W-TRACE-DUP',
+      message: `PRD 的 ${dupFr.map(([id, owners]) => `FR-${id}（${owners.join(', ')}）`).join('、')} 在多个文件重复定义（FR/FP 编号跨阶段全局唯一）`,
+    });
+  }
+  const fpByFile = new Map();
+  for (const name of frd) {
+    const ids = definedIds(readText(join(dir, name)), 'FP');
+    for (const fp of ids) {
+      if (!fp) continue;
+      if (!fpByFile.has(fp)) fpByFile.set(fp, []);
+      fpByFile.get(fp).push(name);
+    }
+  }
+  const fpIds = [...fpByFile.keys()];
   const badFp = fpIds.filter((fp) => {
     if (frIds.size === 0) return false;
     const parent = normalizeId(fp.split('.')[0]);
@@ -375,6 +463,13 @@ function checkTraceability(root, analyzed, errors, warnings, strict) {
     sink.push({
       id: strict ? 'E-TRACE-FP' : 'W-TRACE-FP',
       message: `FRD 的 ${badFp.map((fp) => `FP-${fp}`).join('、')} 找不到所属 FR`,
+    });
+  }
+  const dupFp = [...fpByFile.entries()].filter(([, owners]) => owners.length > 1);
+  if (dupFp.length > 0) {
+    sink.push({
+      id: strict ? 'E-TRACE-DUP' : 'W-TRACE-DUP',
+      message: `FRD 的 ${dupFp.map(([fp, owners]) => `FP-${fp}（${owners.join(', ')}）`).join('、')} 在多个文件重复定义（FR/FP 编号跨阶段全局唯一）`,
     });
   }
 }

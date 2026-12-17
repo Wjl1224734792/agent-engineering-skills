@@ -8,7 +8,7 @@
 |---|---|---|
 | `doc-init.mjs <root> [--write] [--tier 3]` | 建 `docs/01..07` 七阶段树 + `docs/README.md` 骨架 + `.agents/{rules,designs}`；幂等、不覆盖 | 项目首次提升 docTier=3 |
 | `doc-check.mjs <root> [--tier n] [--json]` | T1 存在性、`docs/README.md`、AGENTS/docs 死链、`docs/01..07` 文件是否全部进索引 | 每次改文档后 / 交付前 |
-| `guard-naming.mjs <root> [--baseline <file>] [--init] [--force] [--json]` | 代码产物命名守卫：禁波次/工单/优先级/批次编号；存量基线只减不增 | 每次改代码后 / 交付前 |
+| `guard-naming.mjs <root> [--baseline <file>] [--init] [--force] [--json]` | 代码产物命名守卫：禁波次/工单/优先级/批次/分期/期次编号；存量基线只减不增 | 每次改代码后 / 交付前 |
 
 路径一律用绝对路径或从仓库根起的相对路径；脚本从 `<root>` 解析，不依赖当前工作目录。
 

@@ -2,6 +2,37 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.6.0] - 2026-12-17
+
+**分期开发：路线图 + 分期 PRD/FRD 目录 + 业务驱动分期方法论 + 架构骨架 + 命名守卫升级 + 本仓库自身项目文档。** 现实项目按阶段交付：先有 `ROADMAP.md` 定阶段目标/范围/退出标准，再按阶段在 `prd/`、`frd/` 写 PRD/FRD；`docs-ready` 递归识别 `01-需求` 子目录并兼容存量平铺；同时把 SKILL.md 瘦身为路由索引。
+
+### Added
+
+- **`templates/ROADMAP.md`**：路线图骨架（愿景/成功标准、阶段总览表、阶段说明、跨阶段依赖与风险、变更规则、非目标）；状态枚举 `planned/active/done/paused/dropped`；只写阶段目标/范围/退出标准/依赖与 PRD·FRD 指针，不写任务清单与无依据日期；支持 `P1/P2…` 与 `Now/Next/Later/暂不做` 滚动及每期回写；模板库 22 → 24 件（含 ARCHITECTURE-SKELETON）。
+- **`templates/ARCHITECTURE-SKELETON.md`**：一页纸架构骨架模板（`docs/02-架构/架构骨架.md`；平台型完整北极星 / 业务定制型最小不变量骨架：当前边界 + 不变量 + 扩展点 + 假设/技术债 + 每期形态对齐与腐化检查）。
+- **`references/phased-development.md`**：业务驱动分期方法论——先骨架后分期、最小不变量骨架、滚动路线图（Now/Next/Later/暂不做）、业务价值纵切、PRD/FRD 同周期、每期架构腐化检查、业务定制型最小文档集、技术选型原则。
+- **分期目录规范**：PRD 推荐 `docs/01-需求/prd/PRD-<阶段>-<主题>.md`，FRD 推荐 `docs/01-需求/frd/FRD-<阶段>-<主题>.md`；PRD/FRD 模板增加阶段与路线图/上游 PRD 指针、业务闭环/验收用例/埋点/跨期依赖字段；FR/FP 跨阶段全局唯一。
+- **`docs-state` 递归机检**：仅 `01-需求` 递归扫描子目录（支持 `prd/`、`frd/`；跳过 `history/archive/_draft/变更/评审记录/adr/templates/assets`）；其他阶段保持顶层扫描（运行链路等派生子目录不改变既有门禁）；`checkTraceability` 递归合并并检测跨 PRD/FRD 重复 FR/FP（`W-TRACE-DUP`，`--strict` 升 `E-TRACE-DUP`）；多个 PRD 缺路线图给 `W-ROADMAP-MISSING` advisory warning。
+- **`doc-init.mjs`**：新建 `docs/01-需求/prd/` 与 `docs/01-需求/frd/` 骨架；文档地图 01-需求 行补路线图/PRD/FRD 说明。
+- **`SKILL.md` 瘦身**：`project-lifecycle/SKILL.md` 由 303 行 / 22.4k 字符压到 171 行 / 11.4k 字符，变为 router（职责边界表 + reference 路由 + 核心底线/工作环/DoD）；完整能力降级、反模式与版本历史下沉 `references/fallbacks.md`、`references/anti-patterns.md`、`references/skill-changelog.md`。
+- **命名守卫升级**：`scripts/doc/guard-naming.mjs` 增加分期/期次识别（`P2.5`、`phase2`、`stage3`、`第2期`、`二期`、`2026-q1`、`sprint4` 等；中文分期词支持汉字前置；排除无年份 `q1` 误伤）并跳过 `.agents`；`tests/guard-naming.test.mjs` 覆盖正例/反例/基线；命名规范写明「文档名允许分期不等于代码产物名可带分期」。
+- **本仓库项目文档**：根 `ROADMAP.md`、`prd/PRD-路线图与分期文档支持.md`、`frd/FRD-路线图与分期文档支持.md`（明确根级结构为例外：本仓库不维护完整七阶段 `docs/` 树）；根 `AGENTS.md` 文档索引接入。
+- **测试**：`tests/docs-ready.test.mjs` 新增 `prd/`/`frd/` 子目录识别、跳过目录、非 01-需求不递归、重复 FR/FP 编号 warning、多个 PRD 缺路线图 warning 用例；`tests/guard-naming.test.mjs` 覆盖命名正反例与基线。
+
+### Changed
+
+- **文档同步**：`doc-pipeline/README.md` §0/§1/§2/§3.1/§5、`templates/README.md`、`docs-seven-phase.md` §2/§4、`SKILL.md`（章节重排为 171 行；§17 版本历史下沉 `references/skill-changelog.md`）、`skills/AGENTS.md`、`skills/project-lifecycle/AGENTS.md`、`README.md` / `README.en.md` 模板计数 22 → 24；`project-lifecycle` 技能 1.7.0 → 1.8.0；仓库版本 3.5.0 → 3.6.0。
+
+### Compatibility
+
+- 存量平铺 `docs/01-需求/PRD-*.md`、`FRD-*.md` 继续通过；旧 `.agents/docs-state.json` 保留旧 groups 快照，不因新规范报错。
+- `docs-state` 递归仅作用于 `01-需求`；其他阶段（含 `02-架构/运行链路/`）保持原顶层扫描，不改变既有门禁结果。
+- `ROADMAP` 不是 `docs-ready` 硬必填；仅多个 PRD 缺路线图时给 warning，`--strict` 不把该 warning 升 error；跨 PRD/FRD 重复 FR/FP 默认 `W-TRACE-DUP`（`--strict` 升 `E-TRACE-DUP`）。
+- 命名守卫识别面扩大（新增 `P2.5` / `phase` / `sprint` / `2026-q1` / 中文期次与更多脚本扩展名）；存量仓库升级后先用 `guard-naming.mjs <root> --json` 查看 `fresh`，把历史命中人工追加到 `[BURN-DOWN]`；已有基线不要直接 `--init --force`（会丢弃 `[FROZEN]`）。
+- 无新增 npm 依赖；无新增技能。
+
+- **回退**：`git revert v3.6.0`。
+
 ## [3.5.0] - 2026-12-17
 
 **引入 Open Code Review 技能 + 可执行契约 + 人类协作工作流。** 新增两个上游 OCR 评审技能（Apache-2.0）；把「可机测默认机测」落成规范、模板与 opt-in 追溯机检；把单人开发 / 人类团队成员分工与外部 AI 评审接进现有生命周期。

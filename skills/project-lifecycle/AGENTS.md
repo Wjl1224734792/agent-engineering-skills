@@ -14,9 +14,11 @@
 | 可执行契约 | 可机测默认机测、AC 分类、追溯、规范落门禁与反例 | `references/executable-contracts.md` | `spec-check.mjs`（opt-in） | `references/executable-contracts.md` |
 | 外部 AI 评审 | OCR native/delegation 接线、claim 核实、独立性与降级 | `references/ai-code-review.md` | `open-code-review*` 技能、`ocr` CLI | `references/ai-code-review.md` |
 | 人类协作工作流 | 单人 / 团队分工、多分支并行合并、冲突处置、main 常绿 | `references/team-workflow.md` | 无 | `references/team-workflow.md` |
+| 业务驱动分期 | 滚动路线图、最小不变量骨架、业务价值纵切、每期腐化检查、业务定制最小文档集 | `references/phased-development.md` | `doc-pipeline/templates/` | `references/phased-development.md` |
 | 仓库 wiki | 根 + 模块 + 子模块页、功能表、数据资产、R1–R5 防冲突 | `references/repo-wiki.md` | `wiki-check.mjs` | `references/repo-wiki.md` |
-| 七阶段写作规范与模板 | SSOT 地图、必含项、22 件模板 | `references/doc-pipeline/README.md` | `references/doc-pipeline/templates/` | `references/doc-pipeline/README.md` |
+| 七阶段写作规范与模板 | SSOT 地图、必含项、24 件模板（含 ROADMAP / PRD / FRD / ARCHITECTURE-SKELETON） | `references/doc-pipeline/README.md` | `references/doc-pipeline/templates/` | `references/doc-pipeline/README.md` |
 | 模板资产 | 任务卡、决策记录、维护报告、交接、项目简报、PR 描述 | `assets/` | 无 | `assets/task-brief.md` |
+| 降级 / 反模式 / 变更历史 | 能力降级表、完整反模式清单、规范版本记录（SKILL 主文件瘦身后的下沉参考） | `references/fallbacks.md`、`references/anti-patterns.md`、`references/skill-changelog.md` | 无 | `references/fallbacks.md` |
 | 机检脚本 | 仓库 wiki 结构检查、文档治理检查 | `scripts/wiki-check.mjs`、`scripts/docs-check.mjs` | 零 npm 依赖（`scripts/lib.mjs`） | `scripts/tests/` |
 
 ## 局部目录与依赖方向

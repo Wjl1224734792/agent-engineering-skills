@@ -13,7 +13,7 @@
 | `take-over.mjs` | 接手存量：扫描仓库 + `--write` 生成根 AGENTS.md 与 `docs/project/` 六件 | `take-over.mjs` | `templates/` | `skills/project-lifecycle/references/docs-seven-phase.md` §3 |
 | `doc/doc-init.mjs` | 建 `docs/01..07` 七阶段树 + `.agents/{rules,designs}` 骨架（幂等） | `doc/doc-init.mjs` | `.agents/docs.config.json` 的 `docTier` | `doc/README.md` |
 | `doc/doc-check.mjs` | T1 存在性 / docs 索引 / 死链 / 未索引文件 | `doc/doc-check.mjs` | 同上 | `doc/README.md` |
-| `doc/guard-naming.mjs` | 代码产物命名守卫：禁波次/工单/批次编号，基线只减不增 | `doc/guard-naming.mjs` | `file-naming-baseline.txt`（可选） | `doc/README.md` |
+| `doc/guard-naming.mjs` | 代码产物命名守卫：禁波次/工单/优先级/批次/分期/期次编号（P1/P2.5/phase2/第2期/2026-q1），基线只减不增 | `doc/guard-naming.mjs` | `file-naming-baseline.txt`（可选） | `doc/README.md` |
 | `templates/` | T1 六件 + t3 六件 + postmortem，`take-over.mjs` 与文档模板库按需引用 | `templates/AGENTS.md` | — | `skills/project-lifecycle/references/doc-pipeline/README.md` |
 
 ## 数据资产（无 schema/SQL）

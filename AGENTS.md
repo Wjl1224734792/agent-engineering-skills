@@ -31,9 +31,13 @@
 | 可执行契约 / AC 机测追溯 / spec-check | `skills/project-lifecycle/references/executable-contracts.md` + `scripts/spec-check.mjs` |
 | 外部 AI 评审（OCR）/ 核实与分级 | `skills/project-lifecycle/references/ai-code-review.md` + `skills/open-code-review*/SKILL.md` |
 | 单人开发 vs 团队成员分工 / PR 流程 | `skills/project-lifecycle/references/team-workflow.md` |
+| 业务驱动分期 / 最小不变量骨架 / 架构骨架 | `skills/project-lifecycle/references/phased-development.md` + `.../templates/ARCHITECTURE-SKELETON.md` |
+| 代码产物命名守卫（禁分期/期次/P几） | `scripts/doc/guard-naming.mjs` + `skills/project-lifecycle/references/doc-pipeline/naming-guard.md` |
 | 七阶段模板与写作规范 | `skills/project-lifecycle/references/doc-pipeline/README.md`（索引）+ `scripts/templates/` |
 | 核心场景运行链路（动态视图） | `skills/project-lifecycle/references/doc-pipeline/templates/RUNTIME-FLOW.md` + `skills/project-lifecycle/references/doc-pipeline/README.md` §3.2 |
 | 投放方式 / 安装矩阵 | `README.md`「安装」节 + `install.mjs` 头部注释 |
+| 路线图 / 分期规划 | `ROADMAP.md`（本仓库自身按根级 `ROADMAP.md` + `prd/` + `frd/` 组织，因不维护完整七阶段 `docs/` 树） |
+| 当前阶段 PRD / FRD | `prd/`、`frd/`（目标项目标准落位是 `docs/01-需求/prd|frd/`） |
 | 版本与变更记录 | `CHANGELOG.md` 顶部最新版本节 |
 
 ## 命令速查

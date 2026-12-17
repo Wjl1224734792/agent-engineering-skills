@@ -24,7 +24,7 @@ skills/
 ├── <技能>/SKILL.md          # 唯一入口，frontmatter 只含 name/description（可带 license/compatibility/metadata）
 ├── project-lifecycle/AGENTS.md  # 子模块页：references / assets / scripts 索引
 ├── project-lifecycle/scripts/  # 技能自带机检脚本（随技能一起投放）
-└── project-lifecycle/references/doc-pipeline/  # 七阶段写作规范与 22 件模板，其它位置只引用不复刻
+└── project-lifecycle/references/doc-pipeline/  # 七阶段写作规范与 24 件模板，其它位置只引用不复刻
 ```
 
 依赖方向：技能正文 → 本技能 `references/`（按需加载）→ 目标仓 `.agents/scripts/`（可选门禁脚本）。技能之间不互相引用正文；同一规范只有一份正文，其余位置只留指针。

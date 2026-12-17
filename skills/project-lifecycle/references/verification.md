@@ -17,6 +17,7 @@
 | 安全 | 依赖与密钥 | 审计命令、secret scan |
 | 性能 | 关键路径回归 | 基准脚本、Lighthouse |
 | 文档 | 命令可跑、链接有效 | doctest、链接检查、手工冒烟 |
+| 命名守卫 | 代码产物名只编码 What，禁分期/阶段/期次/工单编号 | `node .agents/scripts/doc/guard-naming.mjs <root>` |
 
 最少：构建 + 相关测试 + lint/类型检查（若仓库有）。没有测试框架时，用最小冒烟脚本或手工清单替代，并记录。
 **可机测默认机测**：每条 AC / 规范条款按 `auto` / `gate` / `manual` 分类；`test`、`lint`、`format`、`typecheck` 是基线，能写成检查的规范不留在文档里；分类判据、稳定 ID 与反例要求见 [executable-contracts.md](executable-contracts.md)。

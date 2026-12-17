@@ -18,13 +18,15 @@
 - 脚本只在 `< 3` / `>= 3` 分叉：T2 的变更包是流程约定，不额外开机检。
 - **宁可低一档**：空壳七阶段树会撞 `E-PHASE-EMPTY` / `E-DOC-THIN`，比没有更难维护。每个 T3 文档都要能回答「它防的是哪种漂移」，答不出就别建。
 - 文档只有这七个阶段，**不再加第八个目录**：专项进 `04-专项`，工程化与部署进 `02-架构`。
+- `01-需求` 内的分期布局：`ROADMAP.md`（阶段路线图）+ `prd/`（按阶段/主题的 PRD）+ `frd/`（对应 FRD）；存量平铺 `PRD-*.md`/`FRD-*.md` 继续兼容。递归扫描仅作用于 `01-需求`（其它阶段保持顶层扫描）；多个 PRD 但缺路线图时 `docs-ready` 给 warning 不阻断；跨 PRD/FRD 重复 FR/FP 编号给 `W-TRACE-DUP`（`--strict` 升 `E-TRACE-DUP`）；FR/FP 编号跨阶段全局唯一。
+- **业务定制型轻量路径**：没有长期完整形态的项目走「最小不变量骨架 + 滚动路线图 + 业务价值纵切」：`docs/01-需求/ROADMAP.md`（Now/Next/Later/暂不做）+ `prd/` + `frd/` + `docs/02-架构/架构骨架.md` + `docs/07-治理/adr/`（按需）+ CR；03/04/05/06 按本期实际需要点亮或标 `na` 写理由。详见 [phased-development.md](phased-development.md)。
 
 ## 2. 七阶段税制（T3 才有）
 
 | 阶段 | 放什么 | 不放什么 | 模板（`doc-pipeline/templates/`） |
 |---|---|---|---|
-| `01-需求` | PRD：背景痛点（可量化）/ 数字目标 / In-Out 与批次 / 角色权限 / FR 编号 / AC；FRD：FR→FP 追溯总表 / 字段与校验 / 规则顺序 / 状态流转 / 权限与数据范围 / 错误码号段 | 技术实现（归 02 / 03）；无编号的需求散文 | `PRD.md`、`FRD.md` |
-| `02-架构` | 架构总纲（分层 / 上下文图 / 选型表 / 安全收口点）+ `{X}工程化`（后端 / 前端 / 部署 / AI / 数据）+ 横切域（可观测性 / 性能 / 成本）+ **动态视图（核心场景运行链路：触发 → 步骤 → 事务/幂等/补偿 → 失败分支 → 文件锚点）** | 接口字段明细（归 03）；理想架构冒充现状 | `ENGINEERING.md`、`DEPLOYMENT.md`、`OBSERVABILITY.md`、`RUNTIME-FLOW.md` |
+| `01-需求` | `ROADMAP.md`：分期阶段/范围/退出标准/依赖/PRD·FRD 指针；`prd/PRD-*.md`：背景痛点（可量化）/ 数字目标 / 阶段与 In-Out / 角色权限 / FR 编号 / AC；`frd/FRD-*.md`：FR→FP 追溯总表 / 字段与校验 / 规则顺序 / 状态流转 / 权限与数据范围 / 错误码号段 | 技术实现（归 02 / 03）；无编号的需求散文；把路线图写成任务清单/假日期 | `ROADMAP.md`、`PRD.md`、`FRD.md` |
+| `02-架构` | `架构骨架.md`（一页纸：当前态 / 不变量 / 扩展点 / 假设与技术债；平台型完整北极星，业务定制型最小不变量骨架）+ 架构总纲（分层 / 上下文图 / 选型表 / 安全收口点）+ `{X}工程化`（后端 / 前端 / 部署 / AI / 数据）+ 横切域（可观测性 / 性能 / 成本）+ **动态视图（核心场景运行链路：触发 → 步骤 → 事务/幂等/补偿 → 失败分支 → 文件锚点）** | 接口字段明细（归 03）；理想架构冒充现状；把完整未来架构塞进 PRD/FRD | `ARCHITECTURE-SKELETON.md`、`ENGINEERING.md`、`DEPLOYMENT.md`、`OBSERVABILITY.md`、`RUNTIME-FLOW.md` |
 | `03-契约` | 数据模型（ER + 可落库 DDL + 审计 / 幂等 / 软删口径）+ API（BaseURL / 认证 / 信封 / 错误码号段 / 端点清单 / 权限） | 业务规则散文（归 01）；与 ORM schema 不一致的手写字段表 | `DATA-MODEL.md`、`API.md` |
 | `04-专项` | 算法 / AI / 规则引擎 / 领域法规等**有独立口径**的专项 | 无则 `na` 并写理由，不建空目录 | `DESIGN.md` |
 | `05-页面` | `页面设计.md`（IA + 路由表 + 验收锚点）→ **逐页布局稿**（区域 / 栅格 / 断点 / 四态 / 滚动归属）→ `页面详设-<端>.md` + 组件清单 | 视觉 token 数值（只引 `.agents/designs/DESIGN.md`）；只有 P1–Pn 骨架、没有逐页布局 | `PAGE-DESIGN.md`、`PAGE-LAYOUT.md`、`PAGE-DETAIL.md`、`FRONTEND-RULES.md` |
@@ -70,6 +72,9 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 
    | 改了什么 | 同批必须改 |
    |---|---|
+   | 路线图阶段新增 / 合并 / 重排 / 状态变化 | `docs/01-需求/ROADMAP.md` + 对应 `prd/` / `frd/` + 范围声明（`affects: spec`），重跑 `docs-ready` |
+   | 架构不变量 / 扩展点 / 部署形态变化 | `docs/02-架构/架构骨架.md` + 对应工程化/契约 + ADR（跨期决策） |
+   | 每期结束 | 架构腐化检查（数据模型 / 接口契约 / 集成边界 / 临时方案与技术债 / 扩展点 / 认证权限错误码日志等横切边界）+ 跨期依赖回写 `ROADMAP.md` |
    | PRD 的 FR 新增 / 改口径 / 改批次 | FRD 对应 FP + FR↔FP 追溯表 + PRD 版本与修订记录 |
    | FRD 功能点（字段 / 规则 / 状态 / 异常 / 权限） | 契约（数据模型 / API / 错误码）+ 黄金集 + 页面详设 |
    | 跨层调用 / 事件 / 状态 / 事务边界 | 受影响场景的 `02-架构/运行链路/*.md` + 模块 `AGENTS.md` 功能表指针 |
@@ -116,7 +121,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 |---|---|---|
 | `doc/doc-init.mjs <root> --tier 3 --write` | 首次建 T3 树；换机器后补骨架 | 幂等，只补缺；报错先看 `--tier` |
 | `doc/doc-check.mjs <root>` | 每次改文档、每次交付前 | 按 `E-UNINDEXED` / 死链逐条修；补 `docs/README.md` 或索引区块 |
-| `doc/guard-naming.mjs <root>` | 代码产物新增 / 重命名后 | 禁波次 / 工单 / 批次编号；基线只减不增，新增违规先改文件名再重跑 |
+| `doc/guard-naming.mjs <root>` | 代码产物新增 / 重命名后 | 禁波次 / 工单 / 分期 / 期次 / 优先级编号（P1/P2.5/phase2/第2期/2026-q1）；基线只减不增，新增违规先改文件名再重跑 |
 | `docs-gate.mjs <root> check` | 交付收尾、评审前、维护循环 | G1–G12：体积超限就拆册（documentation.md §3），frontmatter / 07 分层 / ADR / 版本 / 快照 / CR / M/L 评审按提示修 |
 | `docs-gate.mjs <root> backlog [--topo] [--stale N] [--conflicts]` | 每次决定「下一步做什么」 | 有环先解 `depends`；`--conflicts` 的 spec 重叠先分工再开工 |
 | `spec-check.mjs <root>` | 启用了 `AC-###` 约定的项目，改 AC/测试后 | 未采纳自动跳过；有 error 按 `E-AC-NO-VERIFY` / `E-AC-ORPHAN-REF` / `E-AC-MANUAL-NO-REASON` 修（见 [executable-contracts.md](executable-contracts.md)） |

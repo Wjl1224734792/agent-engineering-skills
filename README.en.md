@@ -32,7 +32,7 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 
 > Both require the `ocr` CLI installed locally (`npm i -g @alibaba-group/open-code-review`, Git ≥ 2.41); native mode needs an LLM provider, delegation needs no OCR key; PR mode additionally needs Python 3 and an authenticated `gh`. They are optional accelerators; the core lifecycle works without them. Integration rules live in `references/ai-code-review.md`; provenance and licences live in each skill's `PROVENANCE.md` / `LICENSE`.
 
-`project-lifecycle` is the only entry point; it loads nine reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
+`project-lifecycle` is the only entry point; it loads ten reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
 
 | Capability | Reference | Load when |
 |---|---|---|
@@ -43,8 +43,9 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 | Executable contracts: machine-testable by default, AC `auto/gate/manual`, stable-ID bidirectional traceability, rules as gates with negative tests | `references/executable-contracts.md` | Writing AC / test plans, turning rules into checks |
 | External AI review wiring: OCR native/delegation, claim verification, severity mapping, independence and degradation | `references/ai-code-review.md` | Adopting OCR, triaging external findings |
 | Human collaboration workflow: solo developer vs team division of work, ownership, multi-branch parallel work and merging, conflict handling, keeping main green | `references/team-workflow.md` | Working solo or dividing work with team members, parallel branches and merges, review handoff |
+| Business-driven phasing: rolling roadmap, minimal invariant skeleton, business-value vertical slices, per-phase architecture decay check, minimal doc set | `references/phased-development.md` | Business-custom projects developed phase by phase without a fixed long-term shape |
 | Three document classes: size budgets, splitting, read contracts, version snapshots, shrinking | `references/documentation.md` | Docs outgrowing themselves, snapshot or archive work |
-| Seven-phase writing rules and 22 templates (PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …) | `references/doc-pipeline/` | Writing an actual document |
+| Seven-phase writing rules and 24 templates (ROADMAP / PRD / FRD / ARCHITECTURE-SKELETON / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …) | `references/doc-pipeline/` | Writing an actual document; phased roadmap, `prd/` / `frd/` layout and architecture skeleton |
 
 It also ships zero-dependency checkers (optional accelerators; without Node, follow the manual checklist in the references — the standard does not drop):
 
@@ -159,7 +160,7 @@ node --test tests/                                  # drop-in contract, links, g
 node --test skills/project-lifecycle/scripts/tests/  # skill-internal checkers
 ```
 
-Structure and red lines: [AGENTS.md](AGENTS.md). History: [CHANGELOG.md](CHANGELOG.md).
+Structure and red lines: [AGENTS.md](AGENTS.md). Roadmap and phased docs: [ROADMAP.md](ROADMAP.md), [prd/](prd/), [frd/](frd/). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

@@ -72,6 +72,25 @@ test('技能内脚本目录非空，.mjs 的 import 目标存在', () => {
   assert.deepEqual(issues, [], `技能内脚本 import 目标缺失：\n${issues.join('\n')}`);
 });
 
+test('仓库根级路线图 / PRD / FRD 文档相对链接可达', () => {
+  const rootFiles = [
+    'AGENTS.md', 'README.md', 'README.en.md', 'ROADMAP.md',
+    'prd/PRD-路线图与分期文档支持.md',
+    'frd/FRD-路线图与分期文档支持.md',
+  ];
+  const broken = [];
+  for (const rel of rootFiles) {
+    const abs = join(ROOT, rel);
+    if (!existsSync(abs)) { if (rel !== 'AGENTS.md' && rel !== 'README.md') broken.push(`${rel}: 文件缺失`); continue; }
+    const text = readFileSync(abs, 'utf8').replace(/\r\n/g, '\n');
+    for (const l of links(text)) {
+      const target = join(dirname(abs), l.target);
+      if (!existsSync(target)) broken.push(`${rel}:${l.line} → ${l.target}`);
+    }
+  }
+  assert.deepEqual(broken, [], `根级文档断链：\n${broken.join('\n')}`);
+});
+
 test('没有技能残留宿主专有字段（frontmatter 只用 Agent Skills 标准键）', () => {
   const ALLOWED = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
   const bad = [];
