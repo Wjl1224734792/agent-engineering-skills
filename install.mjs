@@ -173,6 +173,7 @@ for (const f of walk(join(SRC, 'scripts'))) {
 for (const name of skillNames) {
   for (const f of walk(join(skillsDir, name))) {
     const relp = f.slice(join(skillsDir, name).length + 1);
+    if (EXCLUDE_FILES.has(relp.split(sep).join('/'))) continue; // 仓库自身 wiki 页不投放
     const dst = join(base, 'skills', name, relp);
     if (!existsSync(dst) || !readFileSync(f).equals(readFileSync(dst))) {
       mkdirSync(dirname(dst), { recursive: true });

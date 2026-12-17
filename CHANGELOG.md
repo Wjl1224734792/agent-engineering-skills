@@ -2,6 +2,38 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.5.0] - 2026-12-17
+
+**引入 Open Code Review 技能 + 可执行契约 + 人类协作工作流。** 新增两个上游 OCR 评审技能（Apache-2.0）；把「可机测默认机测」落成规范、模板与 opt-in 追溯机检；把单人开发 / 人类团队成员分工与外部 AI 评审接进现有生命周期。
+
+### Added
+
+- **`skills/open-code-review/`**（上游 Apache-2.0，原样引入，附 `LICENSE` / `PROVENANCE.md`）：OCR native 模式 Agent Skill，附 `scripts/review_pr.py`（仅 PR 模式，Python 标准库 + 可选 `gh`）。
+- **`skills/open-code-review-delegate/`**（上游 Apache-2.0，原样引入，附 `LICENSE` / `PROVENANCE.md`）：OCR delegation 模式 Agent Skill（无需 OCR LLM key）。
+- **`references/executable-contracts.md`**：可机测默认机测；AC 分 `auto` / `gate` / `manual`；稳定 ID 与双向追溯；规范落门禁且必须有反例测试；边界契约；单人/团队轻量路径；`spec-check` 对接。
+- **`scripts/spec-check.mjs`**：opt-in 的 AC-### ↔ `@ac` 追溯机检（未发现 AC-### 自动跳过；检查 `E-AC-NO-VERIFY` / `E-AC-ORPHAN-REF` / `E-AC-MANUAL-NO-REASON`；`--json`）；配套 `tests/spec-check.test.mjs`（正例 + 反例）。
+- **`references/ai-code-review.md`**：OCR native/delegation 与现有审查层的接线：输出是 claim 须核实、severity 映射到 blocking/non-blocking、独立性边界（同上下文 delegation 只是自查）、REVIEW-RECORD 来源列、隐私与降级路径。
+- **`references/team-workflow.md`** + **`assets/pr-description.md`**：人类单人开发 vs 团队成员分工的最小义务、所有权、**多分支并行与合并**（分支模型、冲突类型与处置、串行集成、main 常绿、合并后维护）、PR/合并流程与评审交接（明确不是多代理编排；评审不绑定人数，按实际上下文如实记录）。
+- **仓库 wiki 支持按实际分层**：`repo-wiki.md` 去掉「两层封顶」，允许有独立子系统/子包/命令链/规范边界的子模块继续建页并由上级页链接；`wiki-check.mjs` 递归校验所有 `AGENTS.md` 页（含子模块页收录、指针/链接/预算）；本仓库补 `tests/AGENTS.md` 与 `skills/project-lifecycle/AGENTS.md` 子模块页。
+- **`tests/spec-check.test.mjs`**；`tests/dropin-skills.test.mjs` / `tests/skills-integrity.test.mjs` 对齐 Agent Skills 规范（`name` 必填并校验格式、支持折叠 `description`、允许 `compatibility`、第三方技能 LICENSE/来源契约）。
+
+### Fixed
+
+- **`install.mjs` 写盘遗漏排除**：写盘阶段未跳过技能目录下的 `AGENTS.md`（仓库自身 wiki 页），导致 `skills/project-lifecycle/AGENTS.md` 被投放；已与检查阶段一致跳过并补测试。
+
+### Changed
+
+- **模板同步**：`TEST-PLAN.md` 增加 AC 与机测追溯表、规范条款→门禁表；`CHANGE-RECORD.md` 的 AC 行带 `auto/gate/manual` 与验证指针；`FRD.md` 验收映射加验证方式列；`REVIEW-RECORD.md` Findings 表加来源列。
+- **`project-lifecycle` 1.6.0 → 1.7.0**：`SKILL.md` §0 / §4 / §6 / §7 / §10 / §12 / §14 / §16 同步；`verification.md`、`development.md`、`layers.md`、`docs-seven-phase.md`、`doc-pipeline/README.md` 增加可执行契约、外部评审、人类协作指针。
+- **文档与仓库约定**：`README.md` / `README.en.md` 技能表、reference 表、安装结果与许可说明；根 `AGENTS.md`、`skills/AGENTS.md`、`scripts/AGENTS.md` 同步；`package.json` 版本 3.4.1 → 3.5.0。
+
+### Compatibility
+
+- 四个核心技能行为不变；OCR 两个技能是可选加速器，需要本机 `ocr` CLI（Git ≥ 2.41），native 需 LLM provider，delegation 无需 OCR key；不安装不影响核心流程。
+- `spec-check.mjs` 默认 opt-in：未发现 `AC-###` 约定的仓库自动跳过（exit 0）；`traceability.enabled=false` 可显式关闭。
+- 技能 frontmatter 校验更严格但符合 Agent Skills 规范；现有技能全部通过。第三方技能原样引入，不修改上游正文。
+- **回退**：`git revert v3.5.0`。
+
 ## [3.4.1] - 2026-12-11
 
 **README 标题改为项目名。** v3.4.0 的 tag / release 已公开，不回写；本次为纯文档 patch，无行为变化。

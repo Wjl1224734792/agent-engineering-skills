@@ -87,10 +87,10 @@
 ### 2.6 审查
 
 - **激活**：`affects=spec` 进 `approved` 前；M/L 变更 `done` 前。
-- **必读**：本文 §5、[REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)、CR 的 AC / `spec` 指针与测试证据。
+- **必读**：本文 §5、[REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)、[ai-code-review.md](ai-code-review.md)（可选外部评审器接线）、CR 的 AC / `spec` 指针与测试证据。
 - **产出**：分级 findings、轮次表、`blocking` 计数、评审记录。
 - **交接物**：评审记录 + 未决 blocking → 执行层（修）或治理层（升级 / 裁决）。
-- **禁止**：不改代码；不与执行者同上下文；不用「评审者认可 / LGTM」当终态。
+- **禁止**：不改代码；不与执行者同上下文；不用「评审者认可 / LGTM」当终态；不把外部评审器输出直接当裁决或自动批量套用。
 - **门禁**：G12（`kind`、`approved`、`blocking=0`）；**机检只查结构，不查轮次真实性**。
 
 ### 2.7 治理
@@ -130,6 +130,8 @@
 - **不确定下一步时自问**：现在有没有未冻结的 AC？有没有未评审的 M/L？有没有未记账的延期项？三项任一为是，先处理它。
 
 ## 4. 多代理 / 多 harness 组装
+
+> 本节讲的是宿主/代理能力维度的组装（一个 agent 或子代理如何承担义务）；**人类团队成员分工**（单人 vs 团队）见 [team-workflow.md](team-workflow.md)，两者不要混用。
 
 - **角色名随意，映射到义务**。你叫 PM、planner、dev、QA、reviewer 都行；关键是它承担 §2 的哪张卡。
 - **派单只传指针**：任务卡必读列加该层卡片路径（一行），子代理只读自己的卡 + 交接物，不需要读整份技能。
@@ -181,6 +183,8 @@ canonical 只有 **blocking / non-blocking** 两档；四标签固定映射：
 
 评审者 ≠ 作者、不同上下文、只读、不拿实施上下文（沿用 [docs-seven-phase.md:95](docs-seven-phase.md)）。自查不算轮次。拿不到独立上下文时，记录如实写「未独立评审（单上下文）」，不得伪造。
 
+**外部评审器（如 Open Code Review / `ocr`）**：其输出是 claim，不是评审者本身，必须逐条核实后再分级与落记录；native 模式（独立进程/独立模型）可作为独立评审证据来源，delegation 模式用宿主模型时只有全新独立上下文才算独立（同上下文只是自查）。细则见 [ai-code-review.md](ai-code-review.md)。
+
 ### 5.6 记录形状
 
 评审记录按 [REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)：结论先行 → Findings 表 → 需拍板项 → 轮次表 → 关键数字清点 → 遗留开放项 → 机读块。
@@ -214,7 +218,7 @@ canonical 只有 **blocking / non-blocking** 两档；四标签固定映射：
 按 <skill>/references/layers.md §2 找到你承担的义务卡，再读该卡的「必读」清单。
 ```
 
-**边界**：纯技能不能强制自己被读取。若 harness 既不读项目指令文件、也不跑 `docs-gate check`，规范不会自动生效。能保证的是：读到的角色行为一致（同一份正文）、派单时必读列可传递、门禁能拦住未执行的评审。
+**边界**：纯技能不能强制自己被读取。若 harness 既不读项目指令文件、也不跑 `docs-gate check`，规范不会自动生效。能保证的是：读到的角色行为一致（同一份正文）、派单时必读列可传递、门禁能拦住未执行的评审。人类团队分工与 PR 流程见 [team-workflow.md](team-workflow.md)。
 
 ## 7. 反模式
 

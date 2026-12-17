@@ -19,21 +19,65 @@ export const DROPIN_SKILLS = [
   'tdd',
   'verification-before-completion',
   'project-lifecycle',
+  'open-code-review',
+  'open-code-review-delegate',
 ];
 
-test('投放集四个技能齐全，frontmatter 合法且无槽位残留', () => {
+/** 读取 frontmatter 顶层标量或折叠块（`>` / `|`）值；只用于测试契约。 */
+function fmValue(fm, key) {
+  const lines = fm.split('\n');
+  const idx = lines.findIndex((l) => l.startsWith(`${key}:`));
+  if (idx < 0) return undefined;
+  const rest = lines[idx].slice(key.length + 1).trim();
+  if (rest === '>' || rest === '|') {
+    const out = [];
+    for (let i = idx + 1; i < lines.length && (/^\s+/.test(lines[i]) || lines[i].trim() === ''); i++) {
+      out.push(lines[i].trim());
+    }
+    return rest === '>' ? out.filter(Boolean).join(' ') : out.join('\n');
+  }
+  return rest.replace(/^["']|["']$/g, '');
+}
+
+test('投放集技能齐全，frontmatter 符合 Agent Skills 规范且无槽位残留', () => {
+  const ALLOWED = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
   for (const name of DROPIN_SKILLS) {
     const file = join(SKILLS, name, 'SKILL.md');
     assert.ok(existsSync(file), `缺投放技能 skills/${name}/SKILL.md`);
     const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-    const fm = text.match(/^---\n(name: (\S+)\n)?description: (.+)\n---\n/);
-    assert.ok(fm, `${name}: frontmatter 缺 description`);
-    if (fm[2] !== undefined) assert.equal(fm[2], name, `${name}: frontmatter name 与目录名不一致`);
-    assert.ok(fm[3].trim().length > 20, `${name}: description 过短`);
-    assert.ok(fm[3].length <= 1024, `${name}: description ${fm[3].length} 字符，超过 Agent Skills 规范上限 1024`);
+    const m = text.match(/^---\n([\s\S]*?)\n---\n/);
+    assert.ok(m, `${name}: 缺 frontmatter`);
+    for (const line of m[1].split('\n')) {
+      const key = line.match(/^([A-Za-z][\w-]*):/)?.[1];
+      if (key) assert.ok(ALLOWED.has(key), `${name}: 非标准 frontmatter 键 ${key}`);
+    }
+    const fmName = fmValue(m[1], 'name');
+    assert.equal(fmName, name, `${name}: frontmatter name 与目录名不一致`);
+    assert.match(fmName, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${name}: name 只允许 a-z0-9-`);
+    assert.ok(fmName.length <= 64, `${name}: name 超过 64 字符`);
+    const desc = fmValue(m[1], 'description');
+    assert.ok(desc && desc.trim().length > 20, `${name}: description 过短`);
+    assert.ok(desc.length <= 1024, `${name}: description ${desc.length} 字符，超过 Agent Skills 规范上限 1024`);
+    const compat = fmValue(m[1], 'compatibility');
+    if (compat !== undefined) assert.ok(compat.length <= 500, `${name}: compatibility 超过 500 字符`);
     assert.ok(!text.includes('@@SLOT'), `${name}: 投放正文不得残留 @@SLOT 标记（投放没有构建器渲染）`);
     assert.ok(!/steward/i.test(text), `${name}: 投放正文不得出现宿主插件专有名词 steward`);
   }
+});
+
+test('第三方引入技能带 LICENSE 与来源说明（Apache-2.0）', () => {
+  for (const name of ['open-code-review', 'open-code-review-delegate']) {
+    const dir = join(SKILLS, name);
+    const text = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    const fm = text.match(/^---\n([\s\S]*?)\n---\n/)[1];
+    assert.equal(fmValue(fm, 'license'), 'Apache-2.0', `${name}: 缺 license 字段`);
+    const lic = readFileSync(join(dir, 'LICENSE'), 'utf8');
+    assert.match(lic, /Apache License/, `${name}: 缺 Apache-2.0 许可全文`);
+    const prov = readFileSync(join(dir, 'PROVENANCE.md'), 'utf8');
+    assert.match(prov, /alibaba\/open-code-review/, `${name}: 来源说明缺上游地址`);
+    assert.match(prov, /[0-9a-f]{40}/, `${name}: 来源说明缺上游提交 SHA`);
+  }
+  assert.ok(existsSync(join(SKILLS, 'open-code-review', 'scripts', 'review_pr.py')), 'open-code-review 缺 PR 辅助脚本');
 });
 
 test('skills/ 下不得有未登记的技能目录（防止加了技能忘了进投放清单）', () => {
@@ -57,7 +101,7 @@ test('project-lifecycle 投放带 references/ assets/ scripts/', () => {
 
 test('门禁脚本齐全且零 npm 依赖（只 import node: 内置模块）', () => {
   const expected = [
-    'docs-ready.mjs', 'docs-gate.mjs', 'doc-snapshot.mjs', 'take-over.mjs',
+    'docs-ready.mjs', 'docs-gate.mjs', 'doc-snapshot.mjs', 'take-over.mjs', 'spec-check.mjs',
     'lib/docs-state.mjs',
     'doc/doc-init.mjs', 'doc/doc-check.mjs', 'doc/guard-naming.mjs',
   ];

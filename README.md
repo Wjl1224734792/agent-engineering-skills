@@ -1,6 +1,6 @@
 # agent-engineering-skills
 
-> 面向 AI 代理的工程技能集（通用 harness）：四个宿主无关的纯技能 + 一套零依赖文档门禁脚本。投进 `.agents/` 就能让**任何**支持 `SKILL.md` 的 harness 与模型按同一套规范接手、维护、交付项目。
+> 面向 AI 代理的工程技能集（通用 harness）：四个核心宿主无关纯技能 + 两个可选 Open Code Review 评审技能 + 一套零依赖文档门禁脚本。投进 `.agents/` 就能让**任何**支持 `SKILL.md` 的 harness 与模型按同一套规范接手、维护、交付项目。
 
 简体中文 | [English](README.en.md)
 
@@ -14,16 +14,25 @@
 
 ## 技能清单
 
-**四个技能，一个入口**：
+**四个核心技能，一个入口**：
 
 | 技能 | 一句话 | 触发场景 |
 |---|---|---|
-| `project-lifecycle` | 项目全生命周期：勘察 → 立约 → 小步实施 → 复跑验证 → 落档交接；含 AGENTS 仓库 wiki、七阶段文档树与文档治理 | 接手老项目、从零启动、加功能、修缺陷、维护、重构迁移、发版交接、整理文档 |
+| `project-lifecycle` | 项目全生命周期：勘察 → 立约 → 小步实施 → 复跑验证 → 落档交接；含 AGENTS 仓库 wiki、七阶段文档树与文档治理、可执行契约、外部评审接线、人类协作工作流 | 接手老项目、从零启动、加功能、修缺陷、维护、重构迁移、发版交接、整理文档 |
 | `systematic-debugging` | 复现 → 缩小 → 假设 → 验证 → 根因 | 「这个 bug 说不通」「改了没用」 |
 | `tdd` | 红 → 绿 → 重构，测行为不测实现 | 实现新功能、修缺陷要回归测试 |
 | `verification-before-completion` | 完成前必须复跑门禁并贴真实输出 | 准备宣称「做完了 / 全绿」之前 |
 
-`project-lifecycle` 是唯一入口，按需加载文档相关的六套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
+**两个可选评审技能（Open Code Review，Apache-2.0）**：
+
+| 技能 | 一句话 | 何时用 |
+|---|---|---|
+| `open-code-review` | OCR native 模式：OCR 自配 LLM 评审 workspace / commit / range / PR，输出逐行 finding 与行为分析 | 已配置 `ocr` provider，想要独立模型/进程的第二遍评审 |
+| `open-code-review-delegate` | OCR delegation 模式：OCR 选文件与规则，宿主 agent 用当前模型评审 | 没有 OCR API key，或想复用现有模型；需在独立上下文运行才算独立评审 |
+
+> 两者需要本机安装 `ocr` CLI（`npm i -g @alibaba-group/open-code-review`，Git ≥ 2.41）；native 需配置 LLM provider，delegation 不需要 OCR key；PR 模式额外需要 Python 3 与已登录 `gh`。它们是可选加速器，不装也能完整执行核心流程；接入规范见 `references/ai-code-review.md`。来源与许可见各技能目录 `PROVENANCE.md` / `LICENSE`。
+
+`project-lifecycle` 是唯一入口，按需加载文档相关的九套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
 
 | 能力 | reference | 何时加载 |
 |---|---|---|
@@ -31,10 +40,13 @@
 | 七阶段文档树：T0–T3 判据、建树/接手八步、变更联动、机检 → 独立评审 → 收据 | `references/docs-seven-phase.md` | 建文档基线、接手补文档、需求变更 |
 | 变更记录（CR）：一变更一文件、bug/feature 同轨、backlog 四视图、存量迁移 | `references/change-records.md` | 建单、决定下一步做什么、清理进度总表 |
 | 责任层义务卡：九层职责、单代理兜底、多代理组装、评审分级与收敛 | `references/layers.md` | 配置角色 / 多代理协作、判断能否关单 |
+| 可执行契约：可机测默认机测、AC `auto/gate/manual`、稳定 ID 双向追溯、规范落门禁与反例 | `references/executable-contracts.md` | 写 AC / 测试方案、把规范变成机检 |
+| 外部 AI 评审接线：OCR native/delegation、claim 核实、severity 映射、独立性与降级 | `references/ai-code-review.md` | 接入 OCR、处理外部 finding |
+| 人类协作工作流：单人开发 vs 团队成员分工、所有权、多分支并行与合并、冲突处置、main 常绿 | `references/team-workflow.md` | 自己开发或与团队成员分工、多分支并行合并、评审交接 |
 | 文档三类治理：体积预算、拆册、读契约、版本快照、收缩与删除 | `references/documentation.md` | 文档越写越长、要做快照或归档 |
 | 七阶段写作规范与 22 件模板（PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
 
-自带两个零依赖机检脚本（可选加速器；没有 Node 就按 reference 的人工清单执行，标准不降）：
+自带零依赖机检脚本（可选加速器；没有 Node 就按 reference 的人工清单执行，标准不降）：
 
 ```bash
 node .agents/skills/project-lifecycle/scripts/wiki-check.mjs <仓库根>   # AGENTS wiki 结构检查
@@ -90,8 +102,8 @@ node install.mjs --dest <新目录> --create
 
 ```text
 <目标仓库>/.agents/
-├── skills/<四个技能>/
-└── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / doc/ / templates/ / lib/
+├── skills/<六个技能>/
+└── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / spec-check / doc/ / templates/ / lib/
 ```
 
 （目标仓库自身的 `AGENTS.md` 与仓库 wiki 页不投放；`--only` 里有写错的技能名会给警告，不会静默跳过。）
@@ -143,6 +155,7 @@ node .agents/scripts/doc/doc-init.mjs <root> --tier 3 --write   # 建 01..07 树
 node .agents/scripts/docs-gate.mjs <root> init                  # 治理分层 + 自动索引区块
 node .agents/scripts/docs-gate.mjs <root>                       # G1–G12 治理门禁
 node .agents/scripts/docs-gate.mjs <root> backlog [--topo] [--stale N] [--conflicts]   # 变更待办 / 依赖拓扑
+node .agents/scripts/spec-check.mjs <root>                      # opt-in AC↔@ac 追溯（未发现 AC-### 自动跳过）
 node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 死链
 node .agents/scripts/docs-ready.mjs <root> init --scope new --write   # 声明文档范围
 node .agents/scripts/docs-ready.mjs <root> check                # 就绪机检
@@ -169,4 +182,4 @@ node --test skills/project-lifecycle/scripts/tests/  # 技能自带机检脚本
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](LICENSE)。`skills/open-code-review/` 与 `skills/open-code-review-delegate/` 为上游 Open Code Review 技能原样引入，Apache-2.0，见各目录 `LICENSE` 与 `PROVENANCE.md`。

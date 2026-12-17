@@ -53,15 +53,15 @@ test('每个技能的 markdown 相对链接全部可达', () => {
   assert.deepEqual(broken, [], `断链：\n${broken.join('\n')}`);
 });
 
-test('技能内脚本目录非空且可解析（语法层面 import 目标存在）', () => {
+test('技能内脚本目录非空，.mjs 的 import 目标存在', () => {
   const issues = [];
   for (const entry of readdirSync(SKILLS, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const scriptsDir = join(SKILLS, entry.name, 'scripts');
     if (!existsSync(scriptsDir) || !statSync(scriptsDir).isDirectory()) continue;
-    const files = readdirSync(scriptsDir).filter((f) => f.endsWith('.mjs'));
-    assert.ok(files.length > 0, `${entry.name}/scripts/ 存在但没有 .mjs`);
-    for (const f of files) {
+    const files = readdirSync(scriptsDir).filter((f) => /\.(mjs|js|py)$/i.test(f));
+    assert.ok(files.length > 0, `${entry.name}/scripts/ 存在但没有可执行脚本`);
+    for (const f of files.filter((name) => name.endsWith('.mjs'))) {
       const text = readFileSync(join(scriptsDir, f), 'utf8');
       for (const m of text.matchAll(/from\s+'(\.{1,2}\/[^']+)'/g)) {
         const target = join(scriptsDir, m[1]);
@@ -72,8 +72,8 @@ test('技能内脚本目录非空且可解析（语法层面 import 目标存在
   assert.deepEqual(issues, [], `技能内脚本 import 目标缺失：\n${issues.join('\n')}`);
 });
 
-test('没有技能残留宿主专有字段（frontmatter 只用 name/description/allowed-tools 等标准键）', () => {
-  const ALLOWED = new Set(['name', 'description', 'license', 'allowed-tools', 'metadata', 'version']);
+test('没有技能残留宿主专有字段（frontmatter 只用 Agent Skills 标准键）', () => {
+  const ALLOWED = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
   const bad = [];
   for (const entry of readdirSync(SKILLS, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;

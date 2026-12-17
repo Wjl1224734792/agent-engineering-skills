@@ -25,6 +25,11 @@ test('项目级投放：写入 skills/ 与 scripts/，二次 --check 报已同�
     const agents = join(dir, '.agents');
     assert.ok(existsSync(join(agents, 'skills', 'project-lifecycle', 'SKILL.md')));
     assert.ok(existsSync(join(agents, 'skills', 'project-lifecycle', 'references', 'doc-pipeline', 'README.md')));
+    assert.ok(!existsSync(join(agents, 'skills', 'project-lifecycle', 'AGENTS.md')), '技能子模块 wiki 页不该投放');
+    assert.ok(existsSync(join(agents, 'skills', 'open-code-review', 'SKILL.md')));
+    assert.ok(existsSync(join(agents, 'skills', 'open-code-review', 'scripts', 'review_pr.py')));
+    assert.ok(existsSync(join(agents, 'skills', 'open-code-review', 'LICENSE')));
+    assert.ok(existsSync(join(agents, 'skills', 'open-code-review-delegate', 'SKILL.md')));
     assert.ok(existsSync(join(agents, 'scripts', 'docs-gate.mjs')));
     assert.ok(existsSync(join(agents, 'scripts', 'templates', 'AGENTS.md')));
     const r2 = run(['--dest', dir, '--check']);
@@ -78,6 +83,7 @@ test('--only 有未匹配名字时告警但不失败；仓库 wiki 页不投放'
     assert.equal(r.code, 0, '部分未知名不应失败');
     assert.match(r.stderr, /未匹配的技能名.*bogus/);
     assert.ok(!existsSync(join(dir, '.agents', 'scripts', 'AGENTS.md')), 'scripts/AGENTS.md 是仓库 wiki，不该投放');
+    assert.ok(!existsSync(join(dir, '.agents', 'skills', 'project-lifecycle', 'AGENTS.md')), '技能子模块 wiki 页不该投放');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

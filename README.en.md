@@ -1,6 +1,6 @@
 # agent-engineering-skills
 
-> Engineering skills for AI agents (any harness): four harness-agnostic skills plus a zero-dependency documentation gate toolkit. Drop them into `.agents/` and **any** harness or model that understands `SKILL.md` follows the same engineering rules.
+> Engineering skills for AI agents (any harness): four core harness-agnostic skills plus two optional Open Code Review skills and a zero-dependency documentation gate toolkit. Drop them into `.agents/` and **any** harness or model that understands `SKILL.md` follows the same engineering rules.
 
 [简体中文](README.md) | English
 
@@ -14,16 +14,25 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 
 ## Skills
 
-**Four skills, one entry point**:
+**Four core skills, one entry point**:
 
 | Skill | One-liner | When it triggers |
 |---|---|---|
-| `project-lifecycle` | Full project lifecycle: recon → contract → small steps → re-verify → record and hand off; includes the AGENTS repo wiki, the seven-phase docs tree and docs governance | Adopting a repo, greenfield start, features, bug fixes, maintenance, refactors/migrations, releases, handoff, tidying docs |
+| `project-lifecycle` | Full project lifecycle: recon → contract → small steps → re-verify → record and hand off; includes the AGENTS repo wiki, the seven-phase docs tree and docs governance, executable contracts, external review wiring and human collaboration workflow | Adopting a repo, greenfield start, features, bug fixes, maintenance, refactors/migrations, releases, handoff, tidying docs |
 | `systematic-debugging` | Reproduce → narrow → hypothesize → verify → root cause | "This bug makes no sense", "the fix did nothing" |
 | `tdd` | Red → green → refactor; test behaviour, not implementation | Implementing a feature or writing a regression test |
 | `verification-before-completion` | Re-run the gates and paste real output before claiming done | Right before saying "done" or "all green" |
 
-`project-lifecycle` is the only entry point; it loads six documentation-related reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
+**Two optional review skills (Open Code Review, Apache-2.0)**:
+
+| Skill | One-liner | When to use |
+|---|---|---|
+| `open-code-review` | OCR native mode: OCR reviews workspace / commit / range / PR with its own configured LLM, producing line-level findings and behaviour analysis | An `ocr` provider is configured and you want an independent model/process pass |
+| `open-code-review-delegate` | OCR delegation mode: OCR selects files and rules; the host agent reviews with its own model | No OCR API key, or reusing the current model; counts as independent only in a fresh separate context |
+
+> Both require the `ocr` CLI installed locally (`npm i -g @alibaba-group/open-code-review`, Git ≥ 2.41); native mode needs an LLM provider, delegation needs no OCR key; PR mode additionally needs Python 3 and an authenticated `gh`. They are optional accelerators; the core lifecycle works without them. Integration rules live in `references/ai-code-review.md`; provenance and licences live in each skill's `PROVENANCE.md` / `LICENSE`.
+
+`project-lifecycle` is the only entry point; it loads nine reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
 
 | Capability | Reference | Load when |
 |---|---|---|
@@ -31,10 +40,13 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 | Seven-phase docs tree: T0–T3 criteria, build/adopt in eight steps, change links, machine check → independent review → receipt | `references/docs-seven-phase.md` | Setting up a docs baseline, backfilling docs, requirement changes |
 | Change records (CR): one file per change, bugs and features in one ledger, four backlog views, legacy migration | `references/change-records.md` | Opening a change, deciding what is next, replacing progress tables |
 | Responsibility layers: nine obligation cards, single-agent fallback, multi-agent assembly, review severity and convergence | `references/layers.md` | Configuring roles / multi-agent work, deciding whether a change can close |
+| Executable contracts: machine-testable by default, AC `auto/gate/manual`, stable-ID bidirectional traceability, rules as gates with negative tests | `references/executable-contracts.md` | Writing AC / test plans, turning rules into checks |
+| External AI review wiring: OCR native/delegation, claim verification, severity mapping, independence and degradation | `references/ai-code-review.md` | Adopting OCR, triaging external findings |
+| Human collaboration workflow: solo developer vs team division of work, ownership, multi-branch parallel work and merging, conflict handling, keeping main green | `references/team-workflow.md` | Working solo or dividing work with team members, parallel branches and merges, review handoff |
 | Three document classes: size budgets, splitting, read contracts, version snapshots, shrinking | `references/documentation.md` | Docs outgrowing themselves, snapshot or archive work |
 | Seven-phase writing rules and 22 templates (PRD / FRD / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …) | `references/doc-pipeline/` | Writing an actual document |
 
-It also ships two zero-dependency checkers (optional accelerators; without Node, follow the manual checklist in the references — the standard does not drop):
+It also ships zero-dependency checkers (optional accelerators; without Node, follow the manual checklist in the references — the standard does not drop):
 
 ```bash
 node .agents/skills/project-lifecycle/scripts/wiki-check.mjs <repo-root>
@@ -81,8 +93,8 @@ Result:
 
 ```text
 <target-repo>/.agents/
-├── skills/<four skills>/
-└── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / doc/ / templates/ / lib/
+├── skills/<six skills>/
+└── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / spec-check / doc/ / templates/ / lib/
 ```
 
 (The target repo's own `AGENTS.md` and repo wiki pages are not copied; unknown names in `--only` produce a warning instead of being skipped silently.)
@@ -124,6 +136,7 @@ node .agents/scripts/doc/doc-init.mjs <root> --tier 3 --write
 node .agents/scripts/docs-gate.mjs <root> init
 node .agents/scripts/docs-gate.mjs <root>              # G1–G12
 node .agents/scripts/docs-gate.mjs <root> backlog [--topo] [--stale N] [--conflicts]   # change backlog / dependency graph
+node .agents/scripts/spec-check.mjs <root>                     # opt-in AC↔@ac traceability (auto-skips without AC-###)
 node .agents/scripts/doc/doc-check.mjs <root>
 node .agents/scripts/docs-ready.mjs <root> init --scope new --write
 node .agents/scripts/docs-ready.mjs <root> check
@@ -150,4 +163,4 @@ Structure and red lines: [AGENTS.md](AGENTS.md). History: [CHANGELOG.md](CHANGEL
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). `skills/open-code-review/` and `skills/open-code-review-delegate/` are vendored verbatim from the upstream Open Code Review project under Apache-2.0; see each directory's `LICENSE` and `PROVENANCE.md`.

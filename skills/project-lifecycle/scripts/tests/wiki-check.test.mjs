@@ -140,3 +140,65 @@ test('用法错误 exit 2', () => {
   const r = run(join(tmpdir(), 'definitely-not-exist-' + Date.now()));
   assert.equal(r.code, 2);
 });
+
+const SUB_AGENTS = `# sub AGENTS.md
+
+> 定位：backend 的子模块。全局红线见根 AGENTS.md。
+
+## 服务与功能（本模块 wiki 索引）
+| 功能/服务 | 一句话职责 | 入口 | 关键依赖 | 详细文档 |
+|---|---|---|---|---|
+| 子功能 | 子模块入口 | \`child.ts:1\` | - | - |
+`;
+
+test('子模块页被上级页收录且指针有效 → 通过', () => {
+  const f = fixture();
+  try {
+    cleanRepo(f);
+    f.put('backend/AGENTS.md', MODULE_AGENTS + `\n## 子模块（有独立命令链/规范边界的子目录才写）
+| 子模块 | 一句话职责 | 子模块 wiki |
+|---|---|---|
+| sub/ | 子模块 | [sub/AGENTS.md](sub/AGENTS.md) |
+`);
+    f.put('backend/sub/AGENTS.md', SUB_AGENTS);
+    f.put('backend/sub/child.ts', 'a\nb\n');
+    const r = run(f.root);
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.equal(r.json.errors.length, 0);
+    assert.equal(r.json.warnings.length, 0, JSON.stringify(r.json.warnings));
+  } finally { f.cleanup(); }
+});
+
+test('子模块页未被上级页收录 → warning', () => {
+  const f = fixture();
+  try {
+    cleanRepo(f);
+    f.put('backend/sub/AGENTS.md', SUB_AGENTS);
+    f.put('backend/sub/child.ts', 'a\nb\n');
+    const r = run(f.root);
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.ok(r.json.warnings.some((w) => /子模块页.*未被上级页/.test(w.msg)), JSON.stringify(r.json.warnings));
+  } finally { f.cleanup(); }
+});
+
+test('子模块页指针/链接死链报 error，超预算报 warning', () => {
+  const f = fixture();
+  try {
+    cleanRepo(f);
+    f.put('backend/AGENTS.md', MODULE_AGENTS + `\n## 子模块（有独立命令链/规范边界的子目录才写）
+| 子模块 | 一句话职责 | 子模块 wiki |
+|---|---|---|
+| sub/ | 子模块 | [sub/AGENTS.md](sub/AGENTS.md) |
+`);
+    f.put('backend/sub/AGENTS.md', SUB_AGENTS.replace('child.ts:1', 'missing.ts:1'));
+    const r = run(f.root);
+    assert.equal(r.code, 1);
+    assert.ok(r.json.errors.some((e) => /missing\.ts/.test(e.msg)));
+
+    f.put('backend/sub/child.ts', 'a\nb\n');
+    f.put('backend/sub/AGENTS.md', SUB_AGENTS + '\n'.repeat(160));
+    const r2 = run(f.root);
+    assert.equal(r2.code, 0, r2.stdout + r2.stderr);
+    assert.ok(r2.json.warnings.some((w) => /预算|150/.test(w.msg)), JSON.stringify(r2.json.warnings));
+  } finally { f.cleanup(); }
+});

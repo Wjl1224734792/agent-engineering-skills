@@ -9,6 +9,7 @@
 | `docs-ready.mjs` | 文档就绪闭环门：init 范围声明 / check 机检 / approve 签发收据 / status | `docs-ready.mjs` | `lib/docs-state.mjs`、`.agents/docs-state.json` | `skills/project-lifecycle/references/docs-seven-phase.md` §5 |
 | `docs-gate.mjs` | 文档治理门禁 G1–G12（含 M/L 评审 kind/blocking=0）+ `init` 骨架 + `fix` 索引重建 + `backlog` 变更视图 | `docs-gate.mjs` | `.agents/docs.config.json`（兼容旧 `steward.config.json`） | `skills/project-lifecycle/references/documentation.md` §1–§6、`skills/project-lifecycle/references/change-records.md` §6 |
 | `doc-snapshot.mjs` | 基线文档版本快照：history/ 归档 + manifest sha256 + 修订表 + superseded-by（幂等） | `doc-snapshot.mjs` | 目标文档 frontmatter `version` | `skills/project-lifecycle/references/documentation.md` §6 |
+| `spec-check.mjs` | opt-in AC↔`@ac` 追溯机检：可机测 AC 无引用 / 孤儿引用 / manual 缺理由；未发现 `AC-###` 自动跳过 | `spec-check.mjs` | `.agents/docs.config.json` 的 `traceability.enabled`（可选） | `skills/project-lifecycle/references/executable-contracts.md` §8 |
 | `take-over.mjs` | 接手存量：扫描仓库 + `--write` 生成根 AGENTS.md 与 `docs/project/` 六件 | `take-over.mjs` | `templates/` | `skills/project-lifecycle/references/docs-seven-phase.md` §3 |
 | `doc/doc-init.mjs` | 建 `docs/01..07` 七阶段树 + `.agents/{rules,designs}` 骨架（幂等） | `doc/doc-init.mjs` | `.agents/docs.config.json` 的 `docTier` | `doc/README.md` |
 | `doc/doc-check.mjs` | T1 存在性 / docs 索引 / 死链 / 未索引文件 | `doc/doc-check.mjs` | 同上 | `doc/README.md` |
@@ -21,16 +22,17 @@
 
 | 文件 | 用途 | 权威源 | 写入者 |
 |---|---|---|---|
-| 目标仓 `.agents/docs.config.json` | `docTier` 与 `docsGovernance.{budgets,baseline,strict}` | 目标仓库自持 | 人工 |
+| 目标仓 `.agents/docs.config.json` | `docTier`、`docsGovernance.{budgets,baseline,strict}`、可选 `traceability.enabled` | 目标仓库自持 | 人工 |
 | 目标仓 `.agents/docs-state.json` | 范围声明与就绪收据（哈希 + 评审引用） | `docs-ready.mjs` | `docs-ready.mjs` |
 | 目标文档 `history/manifest.json` | 快照 sha256 清单 | `doc-snapshot.mjs` | `doc-snapshot.mjs` |
 
 ## 局部命令
 
 ```bash
-node --test tests/docs-gate.test.mjs tests/docs-ready.test.mjs
+node --test tests/docs-gate.test.mjs tests/docs-ready.test.mjs tests/spec-check.test.mjs
 node scripts/docs-gate.mjs <root> --help
 node scripts/docs-ready.mjs <root> --help
+node scripts/spec-check.mjs <root> --help
 ```
 
 ## 局部红线

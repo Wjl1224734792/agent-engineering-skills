@@ -95,7 +95,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 1. **机检**：`docs-ready check` 清零 error。`E-PLAN-DOCSREAD`（任务必读为空或指向不存在的文档）、`E-PLAN-NA-CONFLICT`（读了被标 `na` 的阶段）、`E-DOC-PLACEHOLDER` / `E-DOC-THIN`（占位或空壳）都是硬错；`W-TRACE-FR` / `W-TRACE-FP`（追溯断链）由评审复核，`--strict` 时升 error。计划任务必须声明 `docsRead`（字符串数组，路径真实存在；`docTier=3` 时 G11 判空）——派单/任务卡原样带上「先读这些文档再动手」。
 2. **独立评审**：派一个**全新上下文、只读**的实例（有子代理就派，没有就新开只读会话），只给材料：`.agents/docs-state.json`、`docs/README.md`、受影响阶段文件清单、判据（有 `02-spec.md` / `02-impact.md` / `03-plan.json` 就带上），不给实施上下文。逐条判：
    ① 阶段产物齐不齐、是不是空壳；② 跨文档数字与口径是否一致（实体数 / 端点 / FR / FP / AC / 参数值）；③ FR↔FP 追溯无孤儿；④ AC 可测且覆盖 FR；⑤ 契约与 schema 一致；⑥ 页面布局逐页可落地（有 UI 时）；⑦ 黄金集期望值写死数字边界；⑧ `na` 的理由站得住；⑨ 受影响核心场景的运行链路是否同批更新、失败分支是否有测试或显式未验证、锚点文件是否真实存在。
-   结论先行（可 / 修复后可 / 不可）+ Findings 表（severity / `file:line` / 根因 / 处置 / 判别证据）+ 需拍板项（只列不私改），结尾单行 `RESULT=approved|changes-requested blocking=<数字>`。只有结论「可」且 `blocking=0` 才写 `approved`；「修复后可」= `changes-requested`。分级、轮次与终止见 [layers.md §5](layers.md)。
+   结论先行（可 / 修复后可 / 不可）+ Findings 表（severity / `file:line` / 根因 / 处置 / 判别证据）+ 需拍板项（只列不私改），结尾单行 `RESULT=approved|changes-requested blocking=<数字>`。只有结论「可」且 `blocking=0` 才写 `approved`；「修复后可」= `changes-requested`。分级、轮次与终止见 [layers.md §5](layers.md)。外部评审器（如 OCR）输出是候选 finding/claim，须核实后写入记录，见 [ai-code-review.md](ai-code-review.md)。
 3. **落盘**：当前代理把结论写进 `docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md`（结构照 `doc-pipeline/templates/REVIEW-RECORD.md`），末尾追加机读块，并在 `评审状态.md` 表尾加一行（有该表时 `approve` 会核对 `E-REVIEW-UNINDEXED`；没有则跳过该检查）：
 
    ```markdown
@@ -119,6 +119,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | `doc/guard-naming.mjs <root>` | 代码产物新增 / 重命名后 | 禁波次 / 工单 / 批次编号；基线只减不增，新增违规先改文件名再重跑 |
 | `docs-gate.mjs <root> check` | 交付收尾、评审前、维护循环 | G1–G12：体积超限就拆册（documentation.md §3），frontmatter / 07 分层 / ADR / 版本 / 快照 / CR / M/L 评审按提示修 |
 | `docs-gate.mjs <root> backlog [--topo] [--stale N] [--conflicts]` | 每次决定「下一步做什么」 | 有环先解 `depends`；`--conflicts` 的 spec 重叠先分工再开工 |
+| `spec-check.mjs <root>` | 启用了 `AC-###` 约定的项目，改 AC/测试后 | 未采纳自动跳过；有 error 按 `E-AC-NO-VERIFY` / `E-AC-ORPHAN-REF` / `E-AC-MANUAL-NO-REASON` 修（见 [executable-contracts.md](executable-contracts.md)） |
 | `docs-gate.mjs <root> fix` | 归档轮转后、索引类报错 | 重写 docs/README 与 变更/README 的索引区块、补 manifest 缺项，不动正文 |
 | `docs-gate.mjs <root> --baseline-write` | 接手存量时一次 | 记基线，此后只减不增 |
 | `docs-ready.mjs <root> init --scope <new\|takeover\|feature>` | 声明本轮范围 | 项目形态不符就把阶段改 `na` 并写理由 |
@@ -137,7 +138,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | 写 PRD / FRD / 契约 / 页面的具体条款与模板 | [doc-pipeline/README.md](doc-pipeline/README.md) |
 | 一次变更怎么记账、bug 与 feature 怎么同轨、backlog 怎么看 | [change-records.md](change-records.md) |
 | 放哪、建什么档、接手与变更的顺序 | 本文件 |
-| 谁写、谁审、谁治理；多角色怎么组装 | 按 [layers.md §0–§4](layers.md) 的义务卡组装：不设专职文档工程师，谁决策谁写，评审归独立实例，治理归当前代理收尾 + 机器门禁；角色名随意，义务不可缺。 |
+| 谁写、谁审、谁治理；多角色怎么组装 | 按 [layers.md §0–§4](layers.md) 的义务卡组装：不设专职文档工程师，谁决策谁写，评审归独立实例，治理归当前代理收尾 + 机器门禁；角色名随意，义务不可缺。人类团队成员分工见 [team-workflow.md](team-workflow.md)。 |
 
 | 反模式 | 症状 | 正解 |
 |---|---|---|

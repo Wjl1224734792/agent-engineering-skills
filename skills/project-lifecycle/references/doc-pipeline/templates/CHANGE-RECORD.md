@@ -31,8 +31,10 @@ updated: YYYY-MM-DD
 
 ## 验收标准（AC）
 
-- [ ] AC1：<输入/操作> → <可观察结果>
-- [ ] AC2：
+- [ ] AC1 [auto|gate|manual]：<输入/操作> → <可观察结果>（验证：<测试名/命令/手工步骤>）
+- [ ] AC2 [auto|gate|manual]：
+
+> `auto` / `gate` 必须有测试或检查引用；`manual` 写可复现步骤与不可自动化理由；可机测默认机测，详见 `../../executable-contracts.md`。
 
 ## 非目标
 
@@ -44,7 +46,7 @@ updated: YYYY-MM-DD
 
 ## 验证证据
 
-真实命令、测试名、输出摘录（`status: done` 前必填）。
+真实命令、测试名、输出摘录（`status: done` 前必填）；逐条 AC 对应证据（auto/gate 给命令与退出码，manual 给步骤与结果）。
 
 ## 回滚
 

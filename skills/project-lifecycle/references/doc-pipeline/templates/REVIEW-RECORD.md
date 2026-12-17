@@ -14,9 +14,9 @@
 
 ## 一、Findings
 
-| id | severity | 位置（file:line） | 问题 | 根因 | 处置 | 判别证据 |
-|---|---|---|---|---|---|---|
-| F1 | critical/high/medium/low | <file:line> | <问题> | <根因> | 修 / 需拍板 / 延（OP-01） / 接受（理由） | 红：<命令与失败断言>；绿：<命令> |
+| id | severity | 位置（file:line） | 问题 | 根因 | 处置 | 判别证据 | 来源 |
+|---|---|---|---|---|---|---|---|
+| F1 | critical/high/medium/low | <file:line> | <问题> | <根因> | 修 / 需拍板 / 延（OP-01） / 接受（理由） | 红：<命令与失败断言>；绿：<命令> | human / agent / ocr-native / ocr-delegate |
 
 > critical/high = blocking。medium/low 必须落 `开放项.md` 或 S 级 CR 的 id；无 id 不算延期。
 
