@@ -68,7 +68,7 @@ test('投放集技能齐全，frontmatter 符合 Agent Skills 规范且无槽位
 test('第三方引入技能带 LICENSE 与来源说明（Apache-2.0）', () => {
   for (const name of ['open-code-review', 'open-code-review-delegate']) {
     const dir = join(SKILLS, name);
-    const text = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    const text = readFileSync(join(dir, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
     const fm = text.match(/^---\n([\s\S]*?)\n---\n/)[1];
     assert.equal(fmValue(fm, 'license'), 'Apache-2.0', `${name}: 缺 license 字段`);
     const lic = readFileSync(join(dir, 'LICENSE'), 'utf8');

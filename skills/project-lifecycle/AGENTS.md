@@ -11,7 +11,7 @@
 | 七阶段文档树 | T0–T3 判档、建树/接手、变更联动、评审闭环 | `references/docs-seven-phase.md` | `docs-gate.mjs` / `docs-ready.mjs` | `references/docs-seven-phase.md` |
 | 变更记账（CR） | 一变更一文件、状态机、backlog、存量迁移 | `references/change-records.md` | `docs-gate.mjs` | `references/change-records.md` |
 | 责任层与评审 | 九层义务卡、severity、判别证据、轮次收敛 | `references/layers.md` | 评审记录模板 | `references/layers.md` |
-| 可执行契约 | 可机测默认机测、AC 分类、追溯、规范落门禁与反例 | `references/executable-contracts.md` | `spec-check.mjs`（opt-in） | `references/executable-contracts.md` |
+| 可执行契约 | 可机测默认机测、AC 分类、追溯、规范落门禁与反例、删条文前先红 | `references/executable-contracts.md` | `spec-check.mjs`（opt-in） | `references/executable-contracts.md` |
 | 外部 AI 评审 | OCR native/delegation 接线、claim 核实、独立性与降级 | `references/ai-code-review.md` | `open-code-review*` 技能、`ocr` CLI | `references/ai-code-review.md` |
 | 人类协作工作流 | 单人 / 团队分工、多分支并行合并、冲突处置、main 常绿 | `references/team-workflow.md` | 无 | `references/team-workflow.md` |
 | 业务驱动分期 | 滚动路线图、最小不变量骨架、业务价值纵切、每期腐化检查、业务定制最小文档集 | `references/phased-development.md` | `doc-pipeline/templates/` | `references/phased-development.md` |

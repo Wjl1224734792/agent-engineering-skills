@@ -40,7 +40,7 @@
 | 七阶段文档树：T0–T3 判据、建树/接手八步、变更联动、机检 → 独立评审 → 收据 | `references/docs-seven-phase.md` | 建文档基线、接手补文档、需求变更 |
 | 变更记录（CR）：一变更一文件、bug/feature 同轨、backlog 四视图、存量迁移 | `references/change-records.md` | 建单、决定下一步做什么、清理进度总表 |
 | 责任层义务卡：九层职责、单代理兜底、多代理组装、评审分级与收敛 | `references/layers.md` | 配置角色 / 多代理协作、判断能否关单 |
-| 可执行契约：可机测默认机测、AC `auto/gate/manual`、稳定 ID 双向追溯、规范落门禁与反例 | `references/executable-contracts.md` | 写 AC / 测试方案、把规范变成机检 |
+| 可执行契约：可机测默认机测、AC `auto/gate/manual`、稳定 ID 双向追溯、规范落门禁与反例、删条文前先红 | `references/executable-contracts.md` | 写 AC / 测试方案、把规范变成机检 |
 | 外部 AI 评审接线：OCR native/delegation、claim 核实、severity 映射、独立性与降级 | `references/ai-code-review.md` | 接入 OCR、处理外部 finding |
 | 人类协作工作流：单人开发 vs 团队成员分工、所有权、多分支并行与合并、冲突处置、main 常绿 | `references/team-workflow.md` | 自己开发或与团队成员分工、多分支并行合并、评审交接 |
 | 业务驱动分期：滚动路线图、最小不变量骨架、业务价值纵切、每期架构腐化检查、业务定制型最小文档集 | `references/phased-development.md` | 业务定制型项目、一期一期开发、没有长期完整形态 |
