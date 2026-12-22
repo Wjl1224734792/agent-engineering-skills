@@ -41,5 +41,5 @@
 - [ ] 已 rebase 到最新 main，无未解决冲突；解冲突后已重跑门禁
 - [ ] `test` / `lint` / `format` / `typecheck` / `docs-gate`（启用了 AC 约定时含 `spec-check`）在最新提交通过
 - [ ] AC 证据、文档 / CHANGELOG / CR / AGENTS wiki 同批更新；口径变更就绪凭据有效
-- [ ] 评审已完成：M/L 的 blocking=0 且连续两轮无新增（独立或单上下文如实记录）
+- [ ] 评审已完成：M/L 的 blocking=0 且按 layers.md §5.3 分档收敛（普通最近一轮无新增；高风险连续两轮；独立或单上下文如实记录）
 - [ ] 合并后确认 main 仍绿；清理分支与临时状态

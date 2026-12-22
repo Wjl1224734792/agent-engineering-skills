@@ -28,6 +28,8 @@
 | 七阶段建树 / 档位判据 / 变更联动 | `skills/project-lifecycle/references/docs-seven-phase.md` |
 | 变更记账 / CR / backlog / 旧治理文档迁移 | `skills/project-lifecycle/references/change-records.md` |
 | 责任层 / 评审分级 / 轮次收敛 / 多代理组装 | `skills/project-lifecycle/references/layers.md` |
+| 评审轮次按风险分档决策（ADR-0001） | `adr/ADR-0001-评审轮次按风险分档.md` |
+| 宿主形态适配（单代理 / 主代理+子代理 / 平台 LOOP / 聊天式主控、跨形态并发） | `skills/project-lifecycle/references/host-adapters.md` |
 | 可执行契约 / AC 机测追溯 / spec-check | `skills/project-lifecycle/references/executable-contracts.md` + `scripts/spec-check.mjs` |
 | 外部 AI 评审（OCR）/ 核实与分级 | `skills/project-lifecycle/references/ai-code-review.md` + `skills/open-code-review*/SKILL.md` |
 | 单人开发 vs 团队成员分工 / PR 流程 | `skills/project-lifecycle/references/team-workflow.md` |

@@ -76,7 +76,9 @@ test('仓库根级路线图 / PRD / FRD 文档相对链接可达', () => {
   const rootFiles = [
     'AGENTS.md', 'README.md', 'README.en.md', 'ROADMAP.md',
     'prd/PRD-路线图与分期文档支持.md',
+    'prd/PRD-质量验证与技能评测.md',
     'frd/FRD-路线图与分期文档支持.md',
+    'frd/FRD-质量验证与技能评测.md',
   ];
   const broken = [];
   for (const rel of rootFiles) {
@@ -106,4 +108,23 @@ test('没有技能残留宿主专有字段（frontmatter 只用 Agent Skills 标
     }
   }
   assert.deepEqual(bad, [], `非标准 frontmatter 键：${bad.join(', ')}`);
+});
+
+test('团队 / 平台统一 --strict 接入说明同步到四处', () => {
+  const files = [
+    'skills/project-lifecycle/references/host-adapters.md',
+    'skills/project-lifecycle/references/documentation.md',
+    'README.md',
+    'README.en.md',
+  ];
+  const missing = [];
+  for (const rel of files) {
+    const abs = join(ROOT, rel);
+    if (!existsSync(abs)) { missing.push(`${rel}: 文件缺失`); continue; }
+    const text = readFileSync(abs, 'utf8');
+    if (!text.includes('--strict') || !text.includes('pre-commit')) {
+      missing.push(`${rel}: 缺 --strict / pre-commit 接入说明`);
+    }
+  }
+  assert.deepEqual(missing, [], `统一 --strict 接入说明缺失：\n${missing.join('\n')}`);
 });

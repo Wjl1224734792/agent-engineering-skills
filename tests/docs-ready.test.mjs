@@ -31,7 +31,7 @@ const REVIEW_BODY = `# 评审记录：契约冻结 ｜ 2026-11-16
 | 1 | API接口.md:12 | 错误码未列号段 | 补号段表 | 已修 |
 
 <!-- docs-review:begin -->
-{"status":"approved","blocking":0,"scope":"feature","reviewedAt":"2026-11-16T22:40:00+08:00"}
+{"status":"approved","blocking":0,"scope":"feature","kind":"docs","reviewedAt":"2026-11-16T22:40:00+08:00"}
 <!-- docs-review:end -->
 `;
 
@@ -266,6 +266,36 @@ test('approve requires an existing review record with an approved machine block'
   const rejected = run([root, 'approve', '--review', REVIEW, '--json']);
   assert.equal(rejected.status, 1);
   assert.match(rejected.stdout, /E-REVIEW-NOT-APPROVED/);
+});
+
+test('approve accepts kind=docs and kind=pre, and the status command stays unaffected', (t) => {
+  const root = stageReady(t);
+  const docs = run([root, 'approve', '--review', REVIEW, '--json']);
+  assert.equal(docs.status, 0, docs.stdout || docs.stderr);
+  assert.equal(JSON.parse(docs.stdout).ok, true);
+
+  write(root, REVIEW, REVIEW_BODY.replace('"kind":"docs"', '"kind":"pre"'));
+  const pre = run([root, 'approve', '--review', REVIEW, '--json']);
+  assert.equal(pre.status, 0, pre.stdout || pre.stderr);
+  assert.equal(JSON.parse(pre.stdout).ok, true);
+  assert.equal(run([root, 'status', '--json']).status, 0);
+});
+
+test('approve rejects kind=change, kind=plan and a record without kind', (t) => {
+  const root = stageReady(t);
+  for (const kind of ['change', 'plan']) {
+    write(root, REVIEW, REVIEW_BODY.replace('"kind":"docs"', `"kind":"${kind}"`));
+    const res = run([root, 'approve', '--review', REVIEW, '--json']);
+    assert.equal(res.status, 1, `kind=${kind} 不得签发：${res.stdout}`);
+    assert.match(res.stdout, /E-REVIEW-NOT-APPROVED/);
+    assert.match(res.stdout, /kind=docs\|pre/);
+  }
+  write(root, REVIEW, REVIEW_BODY.replace(',"kind":"docs"', ''));
+  const missing = run([root, 'approve', '--review', REVIEW, '--json']);
+  assert.equal(missing.status, 1, missing.stdout);
+  assert.match(missing.stdout, /E-REVIEW-NOT-APPROVED/);
+  assert.match(missing.stdout, /kind=docs\|pre/);
+  assert.equal(run([root, 'status', '--json']).status, 1, '未签发时 status 仍应报未就绪');
 });
 
 test('approve refuses when the record is not listed in 评审状态.md', (t) => {
@@ -736,6 +766,63 @@ test('跨期引用（非定义位）不触发 W-TRACE-DUP', (t) => {
   const res = run([root, 'check', '--json']);
   assert.equal(res.status, 0, res.stdout);
   assert.ok(!JSON.parse(res.stdout).warnings.some((w) => w.id === 'W-TRACE-DUP'), res.stdout);
+});
+
+test('docTier=3 未启用 traceability.enabled 时给 W-TRACE-OFF advisory，--strict 不升级', (t) => {
+  const root = stageReady(t);
+  write(root, '.agents/docs.config.json', `${JSON.stringify({ docTier: 3 }, null, 2)}\n`);
+
+  const human = run([root, 'check']);
+  assert.equal(human.status, 0, human.stdout + human.stderr);
+  assert.match(human.stdout, /W-TRACE-OFF/);
+
+  const loose = run([root, 'check', '--json']);
+  assert.equal(loose.status, 0, loose.stdout);
+  assert.ok(JSON.parse(loose.stdout).warnings.some((w) => w.id === 'W-TRACE-OFF'), loose.stdout);
+
+  write(root, '.agents/docs.config.json', `${JSON.stringify({ docTier: 3, traceability: { enabled: false } }, null, 2)}\n`);
+  const explicitOff = run([root, 'check', '--json']);
+  assert.equal(explicitOff.status, 0, explicitOff.stdout);
+  assert.ok(JSON.parse(explicitOff.stdout).warnings.some((w) => w.id === 'W-TRACE-OFF'), explicitOff.stdout);
+
+  const strict = run([root, 'check', '--strict', '--json']);
+  assert.equal(strict.status, 0, strict.stdout);
+  const parsed = JSON.parse(strict.stdout);
+  assert.ok(parsed.warnings.some((w) => w.id === 'W-TRACE-OFF'), strict.stdout);
+  assert.ok(!parsed.errors.some((e) => /TRACE-OFF/.test(e.id)), strict.stdout);
+});
+
+test('traceability.enabled=true 或非 docTier=3 时不给 W-TRACE-OFF', (t) => {
+  const enabled = stageReady(t);
+  write(enabled, '.agents/docs.config.json', `${JSON.stringify({ docTier: 3, traceability: { enabled: true } }, null, 2)}\n`);
+  const on = run([enabled, 'check', '--json']);
+  assert.equal(on.status, 0, on.stdout);
+  assert.ok(!JSON.parse(on.stdout).warnings.some((w) => /W-TRACE-OFF/.test(w.id)), on.stdout);
+
+  const lowerTier = stageReady(t);
+  write(lowerTier, '.agents/docs.config.json', `${JSON.stringify({ docTier: 2 }, null, 2)}\n`);
+  const off = run([lowerTier, 'check', '--json']);
+  assert.equal(off.status, 0, off.stdout);
+  assert.ok(!JSON.parse(off.stdout).warnings.some((w) => /W-TRACE-OFF/.test(w.id)), off.stdout);
+});
+
+test('无 .agents/docs.config.json 时不给 W-TRACE-OFF，--strict 同样不提示', (t) => {
+  const root = stageReady(t);
+  assert.equal(existsSync(join(root, '.agents/docs.config.json')), false);
+  assert.equal(existsSync(join(root, '.agents/docs-state.json')), true);
+  assert.equal(readJson(root, '.agents/docs-state.json').scope, 'feature');
+
+  const human = run([root, 'check']);
+  assert.equal(human.status, 0, human.stdout + human.stderr);
+  assert.doesNotMatch(human.stdout + human.stderr, /W-TRACE-OFF/);
+
+  const json = run([root, 'check', '--json']);
+  assert.equal(json.status, 0, json.stdout);
+  assert.ok(!JSON.parse(json.stdout).warnings.some((w) => /W-TRACE-OFF/.test(w.id)), json.stdout);
+
+  const strict = run([root, 'check', '--strict', '--json']);
+  assert.equal(strict.status, 0, strict.stdout);
+  assert.ok(!JSON.parse(strict.stdout).warnings.some((w) => /W-TRACE-OFF/.test(w.id)), strict.stdout);
 });
 
 test('an unknown subcommand exits 2', (t) => {

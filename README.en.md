@@ -32,7 +32,7 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 
 > Both require the `ocr` CLI installed locally (`npm i -g @alibaba-group/open-code-review`, Git ≥ 2.41); native mode needs an LLM provider, delegation needs no OCR key; PR mode additionally needs Python 3 and an authenticated `gh`. They are optional accelerators; the core lifecycle works without them. Integration rules live in `references/ai-code-review.md`; provenance and licences live in each skill's `PROVENANCE.md` / `LICENSE`.
 
-`project-lifecycle` is the only entry point; it loads ten reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
+`project-lifecycle` is the only entry point; it loads eleven reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
 
 | Capability | Reference | Load when |
 |---|---|---|
@@ -40,6 +40,7 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 | Seven-phase docs tree: T0–T3 criteria, build/adopt in eight steps, change links, machine check → independent review → receipt | `references/docs-seven-phase.md` | Setting up a docs baseline, backfilling docs, requirement changes |
 | Change records (CR): one file per change, bugs and features in one ledger, four backlog views, legacy migration | `references/change-records.md` | Opening a change, deciding what is next, replacing progress tables |
 | Responsibility layers: nine obligation cards, single-agent fallback, multi-agent assembly, review severity and convergence | `references/layers.md` | Configuring roles / multi-agent work, deciding whether a change can close |
+| Host-shape adaptation: four forms × nine obligation cards, node contract, hard constraints per platform path, self-check, cross-form concurrency | `references/host-adapters.md` | Adopting a new host, wiring platform nodes, running local and platform forms against one repo |
 | Executable contracts: machine-testable by default, AC `auto/gate/manual`, stable-ID bidirectional traceability, rules as gates with negative tests, red-before-delete for prose | `references/executable-contracts.md` | Writing AC / test plans, turning rules into checks |
 | External AI review wiring: OCR native/delegation, claim verification, severity mapping, independence and degradation | `references/ai-code-review.md` | Adopting OCR, triaging external findings |
 | Human collaboration workflow: solo developer vs team division of work, ownership, multi-branch parallel work and merging, conflict handling, keeping main green | `references/team-workflow.md` | Working solo or dividing work with team members, parallel branches and merges, review handoff |
@@ -124,6 +125,8 @@ cp -r "$repo"/scripts/* "$dst/scripts/"
 | Anything else | that harness's skill directory | If it reads `SKILL.md`, moving the directory is enough |
 
 > The first six rows are each harness's published convention and may change between versions — check their docs; `.agents/skills/` is the path most harnesses currently share.
+
+> **After install**: teams and platform LOOP setups should run the gate commands on the same repo with `--strict` consistently (e.g. `docs-gate.mjs <root> --strict`, `docs-ready.mjs <root> check --strict`) so warnings do not turn into errors on only one side ("passes locally, fails on the platform"). Optionally wire the same commands into a local `pre-commit` / `pre-push` hook (see "Optional git hook" in `scripts/doc/README.md`); no CI configuration is added.
 
 ## Using the gate scripts
 

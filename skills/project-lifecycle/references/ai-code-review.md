@@ -6,6 +6,7 @@
 ## 1. 定位：加速器，不是裁决者
 
 - 外部评审器帮你做**第一遍扫描**：确定性文件选择/分组/规则匹配 + LLM 逐行 finding；它不替代 `layers.md` 的审查义务，也不替代本地门禁。
+- **预审扫描 vs 独立评审来源**：判据是**是否产出评审记录并承担 blocking 判定**。作为**预审扫描**时，输出是 claim，不产出评审记录、不判 blocking，**不占轮次**；结果由评审者核实后**并入该评审者的记录**。作为**独立评审来源**（native 独立进程/独立模型，或全新独立上下文的 delegation）时，结果经核实后写入一份评审记录并承担 blocking 判定，该记录按 §4.5 计为一轮独立评审；同上下文 delegation 仍只是自查，不算轮次。
 - **输出是 claim，不是结论。** 每条 finding 必须回到代码核实：`reproduced`（给出触发与观察结果）/ `uncertain`（说明缺什么证据）/ `refuted`（给出反证）；核实后再按本规范分级。
 - 默认**只评审不自动修**；修复必须先核实、经用户/任务授权，按最小 diff + 红先测试执行。
 
@@ -13,7 +14,7 @@
 
 | 模式 | 谁调模型 | 何时用 | 独立性要点 |
 |---|---|---|---|
-| **native**（`open-code-review`） | OCR 自己配置的 LLM provider | 需要真正独立的第二模型/第二上下文；已配置 `ocr` provider | 独立进程/模型，可作为独立评审证据来源；仍需当前 agent 核实并落记录，不能自批 |
+| **native**（`open-code-review`） | OCR 自己配置的 LLM provider | 需要真正独立的第二模型/第二上下文；已配置 `ocr` provider | 独立进程/模型，可作为独立评审来源；结果经核实后写入评审记录并承担 blocking 判定时计为一轮评审，仅作预审扫描不占轮次；仍需当前 agent 核实并落记录，不能自批 |
 | **delegation**（`open-code-review-delegate`） | 宿主 agent 当前模型 | 没有 OCR API key；想复用现有模型/订阅 | **只有全新独立上下文**（新子代理/新会话/只读评审者）才算独立；与实现者同上下文的 delegation 只是自查/预审，不算 R1 |
 
 - **作者 ≠ 审查者**不变：同一上下文跑 delegation、或让实现者自己审自己的 diff，不算独立轮次；拿不到独立上下文时仍写「未独立评审（单上下文）」。
@@ -35,7 +36,7 @@
 2. **分级**：OCR 的 `critical/high` 只是候选 blocking，必须过 `layers.md §5.1` 的六条 blocking 判据；OCR 标 `medium/low` 但违反 AC / 契约 / 安全 / 数据 / 证据的，按本规范升 blocking。severity 由影响决定，不由工具标签或修复成本决定。
 3. **落记录**：写入 `REVIEW-RECORD.md` 的 Findings 表（含来源列，如 `ocr-native` / `ocr-delegate` / `human` / `agent`），注明复现/反证证据；`blocking` 仍等于未决 critical + high 数；机读块与 G12 规则不变。
 4. **non-blocking 记账**：每条落 `开放项.md` 或 S 级 CR 并带 id；下一轮重提同 id 不算新增。
-5. **轮次**：每次独立运行（含 native OCR 或独立上下文 delegation）可作为一轮评审；同上下文自查不算；M/L 仍需 `blocking=0` 且最近连续两轮无新增，第三轮仍有新增 blocking 走升级阀。
+5. **轮次**：独立评审来源（含 native OCR 或全新独立上下文 delegation）的运行，其结果经核实后写入评审记录并承担 blocking 判定，可作为一轮评审；仅作预审扫描（输出是 claim、不产出评审记录、不判 blocking）不占轮次；同上下文自查不算；M/L 仍需 `blocking=0` 且按 [layers.md §5.3](layers.md) 风险分档收敛（普通：最近一轮无新增；高风险信号：连续两轮无新增），第三轮仍有新增 blocking 走升级阀。
 6. **修复后复跑**：修复后重新跑本地门禁与评审（可再跑 OCR）；修复 diff 只动 finding 相关范围，不顺手重构。
 
 ## 5. 安全、隐私与降级

@@ -136,11 +136,13 @@ export function hasRealContent(text) {
  * 校验单张 CR。
  * @returns {{errors: {code: string, message: string}[], warnings: {code: string, message: string}[]}}
  */
-export function validateChange(root, change) {
+export function validateChange(root, change, { strict = false } = {}) {
   const errors = [];
   const warnings = [];
   const err = (code, message) => errors.push({ code, message });
   const warn = (code, message) => warnings.push({ code, message });
+  /** 默认 warning、--strict 升 error 的码（与 G10 同款：码不变，改记进 errors）。 */
+  const softWarn = (code, message) => (strict ? errors : warnings).push({ code, message });
   const d = change.data;
 
   if (!CR_FILE_RE.test(change.name)) {
@@ -189,11 +191,14 @@ export function validateChange(root, change) {
         : `size=${size} 且 status=done 时必须挂 review（变更评审，kind=change）`,
     );
   }
+  const records = reviews.map((path) => ({ path, rec: parseReviewRecord(readText(join(root, path))) }));
   if (reviews.length > 0) {
-    const records = reviews.map((path) => ({ path, rec: parseReviewRecord(readText(join(root, path))) }));
-    const hasDocsReview = records.some((r) => r.rec && (r.rec.kind === 'docs' || r.rec.kind === undefined));
+    // 存量的无 kind 记录按 docs 兼容（原行为）；新记录接受 docs / pre。
+    const hasDocsReview = records.some(
+      (r) => r.rec && (r.rec.kind === 'docs' || r.rec.kind === 'pre' || r.rec.kind === undefined),
+    );
     if (d.affects === 'spec' && CR_REVIEW_REQUIRED_STATUSES.includes(d.status) && !hasDocsReview) {
-      err('E-CR-REVIEW-KIND', `affects=spec 且 status=${d.status} 至少需要一份 kind=docs 的文档就绪评审`);
+      err('E-CR-REVIEW-KIND', `affects=spec 且 status=${d.status} 至少需要一份 kind=docs|pre 的文档就绪或实现前评审`);
     }
     if (d.status === 'done' && (size === 'M' || size === 'L')) {
       if (!records.some((r) => r.rec && r.rec.kind === 'change')) {
@@ -205,6 +210,78 @@ export function validateChange(root, change) {
       }
     }
   }
+  // --- docs 联动声明 ---------------------------------------------------------
+  const rawDocs = String(d.docs ?? '').trim();
+  const docsNone = rawDocs.toLowerCase() === 'none';
+  if (rawDocs === '') {
+    softWarn('W-CR-DOCS', '缺 docs：声明本次同批更新的阶段文档（逗号分隔，可带 #anchor）；无联动写 none（配 docsReason）');
+  } else if (docsNone) {
+    if (d.affects === 'spec') {
+      err('E-CR-DOCS-SPEC', 'affects=spec 不得把 docs 写成 none（口径变更必须同批回写阶段文档）');
+    }
+    if (!String(d.docsReason ?? '').trim()) {
+      softWarn('W-CR-DOCS-REASON', 'docs: none 时必须在 docsReason 写一行无联动理由');
+    }
+  } else {
+    const docsItems = splitList(rawDocs);
+    if (docsItems.length === 0) {
+      err('E-CR-DOCS-PATH', `docs 未解析出有效文档路径：${rawDocs}`);
+    }
+    for (const item of docsItems) {
+      const path = stripAnchor(item);
+      if (!path) {
+        err('E-CR-DOCS-PATH', `docs 指向的文档路径为空（仅 #anchor 或空项）：${item}`);
+        continue;
+      }
+      if (!existsSync(join(root, path))) {
+        err('E-CR-DOCS-PATH', `docs 指向的文档不存在：${path}`);
+      }
+    }
+  }
+
+  // --- 实现前 / 方案批准评审（M/L 的 doing/done） ----------------------------
+  const preRecords = records.filter((r) => r.rec && (r.rec.kind === 'plan' || r.rec.kind === 'pre'));
+  if ((size === 'M' || size === 'L') && ['doing', 'done'].includes(d.status)) {
+    if (preRecords.length === 0) {
+      softWarn(
+        'W-CR-PLAN-REVIEW',
+        `size=${size} 且 status=${d.status} 必须挂至少一份 kind=plan|pre 的实现前/方案批准评审`,
+      );
+    } else {
+      const badPre = preRecords.filter(
+        (r) => !(r.rec.status === 'approved' && Number(r.rec.blocking ?? 0) === 0),
+      );
+      if (badPre.length > 0) {
+        err(
+          'E-CR-PRE-BLOCK',
+          `M/L 的实现前/方案批准评审必须 approved 且 blocking=0：${badPre.map((r) => r.path).join('、')}`,
+        );
+      }
+    }
+  }
+
+  // --- 评审指纹 head（只做字符串比对，不调用 git） --------------------------
+  const crHead = String(d.head ?? '').trim();
+  const reviewHeads = records.map((record) => ({
+    path: record.path,
+    head: record.rec ? String(record.rec.head ?? '').trim() : '',
+  }));
+  for (const item of reviewHeads) {
+    if (crHead && item.head) {
+      if (crHead !== item.head) {
+        err('E-CR-REVIEW-HEAD', `CR head 与评审记录 head 不一致（CR=${crHead}，评审=${item.head}）：${item.path}`);
+      }
+    } else if (crHead || item.head) {
+      warn(
+        'W-CR-HEAD-PARTIAL',
+        crHead ? `CR 有 head 但评审记录缺 head：${item.path}` : `评审记录有 head（${item.head}）但 CR 缺 head：${item.path}`,
+      );
+    }
+  }
+  if ((size === 'M' || size === 'L') && d.status === 'done' && !crHead && !reviewHeads.some((item) => item.head)) {
+    softWarn('W-CR-HEAD-MISSING', `size=${size} 且 status=done 的变更必须在 CR 与评审记录记录同一个 head`);
+  }
+
   for (const dep of splitList(d.depends)) {
     if (!existsSync(join(root, CR_DIR, `${depId(dep)}.md`))) err('E-CR-REF', `depends 指向的 CR 不存在：${dep}`);
   }
@@ -218,6 +295,15 @@ export function validateChange(root, change) {
   if (d.type === 'bug') {
     const missing = ['复现', '根因', '回归测试'].filter((name) => sectionText(bodyOf(change), name) === null);
     if (missing.length > 0) warn('W-CR-BUG-SECTIONS', `bug 缺小节：${missing.join('、')}`);
+    if (['doing', 'done'].includes(d.status) && !String(d.repro ?? '').trim()) {
+      softWarn('W-CR-REPRO', 'type=bug 且 status=doing/done 必须在 CR frontmatter 填 repro（复现命令或测试名）');
+    }
+    if (d.status === 'done') {
+      const missingRedGreen = ['red', 'green'].filter((field) => !String(d[field] ?? '').trim());
+      if (missingRedGreen.length > 0) {
+        softWarn('W-CR-REDGREEN', `type=bug 且 status=done 必须在 CR frontmatter 填 red 与 green（缺：${missingRedGreen.join('、')}）`);
+      }
+    }
   }
   if (bodyLineCount(change) > CR_MAX_BODY_LINES) {
     warn('W-CR-LONG', `正文 ${bodyLineCount(change)} 行 > ${CR_MAX_BODY_LINES} 行：CR 只放指针与证据，规格正文回写到 01–06 阶段文档`);

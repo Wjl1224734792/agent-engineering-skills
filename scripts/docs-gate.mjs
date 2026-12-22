@@ -20,7 +20,12 @@
  *   G9  现版版本不得与同域 history/ 快照版本重复
  *   G10 修订表「依据」列（第 4 列）非空且可解析到现存文件（warning；--strict 时空值升 error）
  *   G11 03-plan.json 每个 task 的 docsRead 为字符串数组且路径存在（docTier=3 时不得为空）
- *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步；M/L 的 done 必须有 kind=change 且 approved、blocking=0 的评审；变更/ 下除 archive/ 外不允许子目录（docs/07-治理/变更/ 存在时）
+ *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步；affects=spec 的 approved/doing/done 需 kind=docs|pre 评审（E-CR-REVIEW-KIND）；
+ *       M/L 的 done 必须有 kind=change 且 approved、blocking=0 的评审；
+ *       docs 联动声明（缺字段 W-CR-DOCS、路径不存在 E-CR-DOCS-PATH、docs:none 缺理由 W-CR-DOCS-REASON、spec 不得 none E-CR-DOCS-SPEC）；
+ *       M/L 的 doing/done 必须有 kind=plan|pre 的实现前/方案批准评审（缺 W-CR-PLAN-REVIEW；有记录但未通过 E-CR-PRE-BLOCK）；
+ *       CR 与评审 head 不一致 E-CR-REVIEW-HEAD、单边缺失 W-CR-HEAD-PARTIAL、M/L done 双方缺失 W-CR-HEAD-MISSING；
+ *       bug 的 doing/done 需 repro（W-CR-REPRO）、done 需 red/green（W-CR-REDGREEN）；标注 warning 的项在 --strict 下升 error；变更/ 下除 archive/ 外不允许子目录（docs/07-治理/变更/ 存在时）
  *
  * init：建 docs/07-治理/{adr,评审记录,变更}/、开放项/评审状态/ADR-索引/变更索引骨架、docs/01..06/history/ 骨架、
  *       docs/README.md（含自动区块标记）与空基线。幂等：已存在一律 skip，绝不覆盖既有内容。
@@ -82,7 +87,7 @@ const USAGE = `用法：
   --stale <N>       backlog：只看 doing/blocked 且 updated 早于 N 天的项
   --conflicts       backlog：报告 spec 指针重叠的 open 项（并行预警，不阻断）
   --json            机读输出
-  --strict          把 G10（修订依据）的空值 warning 升为 error
+  --strict          把 G10（修订依据）与 G12 指定的 warning 项（W-CR-DOCS / W-CR-DOCS-REASON / W-CR-PLAN-REVIEW / W-CR-HEAD-MISSING / W-CR-REPRO / W-CR-REDGREEN）升为 error
   --baseline-write  把当前超限与缺依据项写进基线文件后 exit 0（存量项目记基线）
   --help            打印本帮助（exit 0）
 
@@ -612,7 +617,7 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
     const changes = scanChanges(root);
     stats.changes = changes.length;
     for (const change of changes) {
-      const result = validateChange(root, change);
+      const result = validateChange(root, change, { strict });
       for (const item of result.errors) add('error', 'G12', `${item.code}：${item.message}`, { file: change.rel });
       for (const item of result.warnings) add('warning', 'G12', `${item.code}：${item.message}`, { file: change.rel });
     }

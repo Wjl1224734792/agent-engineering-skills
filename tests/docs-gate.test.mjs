@@ -24,6 +24,43 @@ const PRD_DIR = 'docs/01-需求';
 const PRD_NAME = 'PRD-演示';
 const GOV = 'docs/07-治理';
 
+const BUG_BODY = `## 问题与影响
+
+演示缺陷。
+
+## 验收标准（AC）
+
+- [ ] AC1
+
+## 非目标
+
+无。
+
+## 影响面与实施顺序
+
+单文件。
+
+## 验证证据
+
+node --test tests/bug.test.mjs exit 0。
+
+## 回滚
+
+revert。
+
+## 复现
+
+运行失败用例。
+
+## 根因
+
+边界判断错误。
+
+## 回归测试
+
+tests/bug.test.mjs。
+`;
+
 const PRD = `---
 read: task
 status: active
@@ -160,8 +197,8 @@ function addCr(root, name, overrides = {}) {
 }
 
 /** A review record fixture with the machine-readable block G12 parses. */
-function addReview(root, name, { status = 'approved', blocking = 0, kind = 'change', scope = 'feature' } = {}) {
-  const block = JSON.stringify({ status, blocking, scope, kind, reviewedAt: '2026-11-28T10:00:00+08:00' });
+function addReview(root, name, { status = 'approved', blocking = 0, kind = 'change', scope = 'feature', head } = {}) {
+  const block = JSON.stringify({ status, blocking, scope, kind, ...(head !== undefined ? { head } : {}), reviewedAt: '2026-11-28T10:00:00+08:00' });
   const verdict = status === 'approved' ? '可进入下一阶段。' : '修复后可。';
   return write(
     root,
@@ -586,6 +623,283 @@ test('backlog-only flags are rejected on other commands', (t) => {
   assert.equal(run(GATE, [root, 'backlog', '--stale', 'abc']).code, 2);
   assert.equal(run(GATE, [root, 'backlog', '--batch', '']).code, 2);
   assert.equal(run(GATE, [root, 'backlog', '--baseline-write']).code, 2);
+});
+
+test('G12 legacy CR without new fields only warns by default; --strict escalates W-CR-DOCS', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-legacy', { status: 'proposed', size: 'S' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const lenient = run(GATE, [root, 'check', '--json']);
+  assert.equal(lenient.code, 0, lenient.out);
+  const loose = JSON.parse(lenient.out);
+  assert.equal(loose.errors.length, 0, lenient.out);
+  assert.ok(loose.warnings.some((w) => /W-CR-DOCS/.test(w.message)), lenient.out);
+  const strict = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(strict.code, 1, strict.out);
+  assert.ok(JSON.parse(strict.out).errors.some((e) => /W-CR-DOCS/.test(e.message)), strict.out);
+});
+
+test('--strict keeps legacy W-CR-BUG-SECTIONS and W-CR-LONG as warnings (exit 0)', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-legacy-warn', {
+    type: 'bug', status: 'proposed', size: 'S', docs: 'none', docsReason: '无联动',
+    body: `## 问题与影响\n\n${'正文行。\n'.repeat(130)}`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(res.code, 0, res.out);
+  const parsed = JSON.parse(res.out);
+  assert.equal(parsed.errors.length, 0, res.out);
+  const warnText = parsed.warnings.map((w) => w.message).join('\n');
+  assert.match(warnText, /W-CR-BUG-SECTIONS/);
+  assert.match(warnText, /W-CR-LONG/);
+});
+
+test('G12 rejects a nonexistent docs path (E-CR-DOCS-PATH) and accepts anchors on existing docs', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-docs-anchor', {
+    status: 'proposed', size: 'S', docs: `${PRD_DIR}/${PRD_NAME}.md#背景`,
+  });
+  addCr(root, 'CR-20261128-docs-bad', {
+    status: 'proposed', size: 'S', docs: 'docs/03-契约/不存在.md',
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const bad = run(GATE, [root, 'check', '--json']);
+  assert.equal(bad.code, 1, bad.out);
+  assert.ok(JSON.parse(bad.out).errors.some((e) => /E-CR-DOCS-PATH/.test(e.message)), bad.out);
+  rmSync(join(root, `${GOV}/变更/CR-20261128-docs-bad.md`));
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(green.code, 0, green.out);
+});
+
+test('G12 rejects docs values that resolve to no path (E-CR-DOCS-PATH)', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-docs-hash-only', { status: 'proposed', size: 'S', docs: '#' });
+  addCr(root, 'CR-20261128-docs-comma-only', { status: 'proposed', size: 'S', docs: ',' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check', '--json']);
+  assert.equal(res.code, 1, res.out);
+  const parsed = JSON.parse(res.out);
+  assert.equal(parsed.errors.filter((e) => /E-CR-DOCS-PATH/.test(e.message)).length, 2, res.out);
+});
+
+test('G12 accepts affects=spec with a real docs path under --strict', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-文档就绪', { kind: 'docs' });
+  addCr(root, 'CR-20261128-spec-docs-ok', {
+    affects: 'spec', status: 'approved', size: 'S',
+    docs: `${PRD_DIR}/${PRD_NAME}.md#背景`,
+    review: `${GOV}/评审记录/评审记录-文档就绪.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(res.code, 0, res.out);
+  const parsed = JSON.parse(res.out);
+  assert.equal(parsed.errors.length, 0, res.out);
+});
+
+test('G12 enforces docsReason for docs:none and forbids docs:none on affects=spec', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-none-ok', {
+    status: 'proposed', size: 'S', docs: 'none', docsReason: '纯实现改动，无阶段文档联动',
+  });
+  addCr(root, 'CR-20261128-none-no-reason', {
+    status: 'proposed', size: 'S', docs: 'none',
+  });
+  addCr(root, 'CR-20261128-spec-none', {
+    affects: 'spec', status: 'proposed', size: 'S', docs: 'none', docsReason: '试图跳过',
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check', '--json']);
+  assert.equal(res.code, 1, res.out);
+  const parsed = JSON.parse(res.out);
+  assert.ok(parsed.errors.some((e) => /E-CR-DOCS-SPEC/.test(e.message)), res.out);
+  assert.ok(parsed.warnings.some((w) => /W-CR-DOCS-REASON/.test(w.message)), res.out);
+  rmSync(join(root, `${GOV}/变更/CR-20261128-spec-none.md`));
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const loose = run(GATE, [root, 'check', '--json']);
+  assert.equal(loose.code, 0, loose.out);
+  assert.ok(JSON.parse(loose.out).warnings.some((w) => /W-CR-DOCS-REASON/.test(w.message)), loose.out);
+  const strict = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(strict.code, 1, strict.out);
+  assert.ok(JSON.parse(strict.out).errors.some((e) => /W-CR-DOCS-REASON/.test(e.message)), strict.out);
+  rmSync(join(root, `${GOV}/变更/CR-20261128-none-no-reason.md`));
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(green.code, 0, green.out);
+});
+
+test('G12 requires a kind=plan review for M/L doing/done (W-CR-PLAN-REVIEW)', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-plan-gap', {
+    status: 'doing', size: 'M', docs: 'none', docsReason: '无联动',
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const loose = run(GATE, [root, 'check', '--json']);
+  assert.equal(loose.code, 0, loose.out);
+  assert.ok(JSON.parse(loose.out).warnings.some((w) => /W-CR-PLAN-REVIEW/.test(w.message)), loose.out);
+  const strict = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(strict.code, 1, strict.out);
+  assert.ok(JSON.parse(strict.out).errors.some((e) => /W-CR-PLAN-REVIEW/.test(e.message)), strict.out);
+
+  addReview(root, '评审记录-方案', { kind: 'plan' });
+  addCr(root, 'CR-20261128-plan-gap', {
+    status: 'doing', size: 'M', docs: 'none', docsReason: '无联动',
+    review: `${GOV}/评审记录/评审记录-方案.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(green.code, 0, green.out);
+});
+
+test('G12 accepts kind=pre for affects=spec and M/L pre-implementation reviews', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-实现前', { kind: 'pre' });
+  addReview(root, '评审记录-实现前-head', { kind: 'pre', head: 'abc1234' });
+  addReview(root, '评审记录-终审-head', { kind: 'change', head: 'abc1234' });
+  addCr(root, 'CR-20261128-spec-pre', {
+    affects: 'spec', status: 'approved', size: 'S',
+    docs: `${PRD_DIR}/${PRD_NAME}.md`,
+    review: `${GOV}/评审记录/评审记录-实现前.md`,
+  });
+  addCr(root, 'CR-20261128-ml-pre', {
+    status: 'doing', size: 'M', docs: 'none', docsReason: '无联动',
+    review: `${GOV}/评审记录/评审记录-实现前.md`,
+  });
+  addCr(root, 'CR-20261128-ml-done-pre', {
+    status: 'done', size: 'M', affects: 'impl', docs: 'none', docsReason: '无联动', head: 'abc1234',
+    review: `${GOV}/评审记录/评审记录-实现前-head.md, ${GOV}/评审记录/评审记录-终审-head.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(res.code, 0, res.out);
+});
+
+test('G12 reports E-CR-PRE-BLOCK when an M/L plan/pre review is not approved or has blocking', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-实现前-未过', { kind: 'pre', status: 'changes-requested', blocking: 1 });
+  addReview(root, '评审记录-方案-有blocking', { kind: 'plan', status: 'approved', blocking: 2 });
+  addCr(root, 'CR-20261128-pre-not-approved', {
+    status: 'doing', size: 'M', docs: 'none', docsReason: '无联动',
+    review: `${GOV}/评审记录/评审记录-实现前-未过.md`,
+  });
+  addCr(root, 'CR-20261128-plan-blocking', {
+    status: 'doing', size: 'L', docs: 'none', docsReason: '无联动',
+    review: `${GOV}/评审记录/评审记录-方案-有blocking.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check', '--json']);
+  assert.equal(res.code, 1, res.out);
+  const errors = JSON.parse(res.out).errors;
+  const preBlocks = errors.filter((e) => /E-CR-PRE-BLOCK/.test(e.message));
+  assert.equal(preBlocks.length, 2, res.out);
+  assert.ok(preBlocks.some((e) => e.message.includes('评审记录-实现前-未过.md')), res.out);
+  assert.ok(preBlocks.some((e) => e.message.includes('评审记录-方案-有blocking.md')), res.out);
+});
+
+test('G12 compares CR and review head (E-CR-REVIEW-HEAD); matching heads pass --strict', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-方案-同', { kind: 'plan', head: 'abc1234' });
+  addReview(root, '评审记录-方案-异', { kind: 'plan', head: 'def5678' });
+  addCr(root, 'CR-20261128-head-mismatch', {
+    status: 'proposed', size: 'S', docs: 'none', docsReason: '无联动', head: 'abc1234',
+    review: `${GOV}/评审记录/评审记录-方案-异.md`,
+  });
+  addCr(root, 'CR-20261128-head-match', {
+    status: 'proposed', size: 'S', docs: 'none', docsReason: '无联动', head: 'abc1234',
+    review: `${GOV}/评审记录/评审记录-方案-同.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const bad = run(GATE, [root, 'check', '--json']);
+  assert.equal(bad.code, 1, bad.out);
+  assert.ok(JSON.parse(bad.out).errors.some((e) => /E-CR-REVIEW-HEAD/.test(e.message)), bad.out);
+  rmSync(join(root, `${GOV}/变更/CR-20261128-head-mismatch.md`));
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(green.code, 0, green.out);
+});
+
+test('G12 warns W-CR-HEAD-PARTIAL when only one side has head (both directions)', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-有head', { kind: 'plan', head: 'abc1234' });
+  addReview(root, '评审记录-无head', { kind: 'plan' });
+  addCr(root, 'CR-20261128-cr-only-head', {
+    status: 'proposed', size: 'S', docs: 'none', docsReason: '无联动', head: 'abc1234',
+    review: `${GOV}/评审记录/评审记录-无head.md`,
+  });
+  addCr(root, 'CR-20261128-review-only-head', {
+    status: 'proposed', size: 'S', docs: 'none', docsReason: '无联动',
+    review: `${GOV}/评审记录/评审记录-有head.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const loose = run(GATE, [root, 'check', '--json']);
+  assert.equal(loose.code, 0, loose.out);
+  const partials = JSON.parse(loose.out).warnings.filter((w) => /W-CR-HEAD-PARTIAL/.test(w.message));
+  assert.equal(partials.length, 2, loose.out);
+  const strict = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(strict.code, 0, strict.out);
+  assert.equal(JSON.parse(strict.out).warnings.filter((w) => /W-CR-HEAD-PARTIAL/.test(w.message)).length, 2, strict.out);
+});
+
+test('G12 warns/errors W-CR-HEAD-MISSING for M/L done without head and passes when shared head matches', (t) => {
+  const root = cleanProject(t);
+  const reviewPaths = `${GOV}/评审记录/评审记录-方案.md, ${GOV}/评审记录/评审记录-变更.md`;
+  addReview(root, '评审记录-方案', { kind: 'plan' });
+  addReview(root, '评审记录-变更', { kind: 'change' });
+  addCr(root, 'CR-20261128-head-gap', {
+    status: 'done', size: 'L', affects: 'impl', docs: 'none', docsReason: '无联动', review: reviewPaths,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const loose = run(GATE, [root, 'check', '--json']);
+  assert.equal(loose.code, 0, loose.out);
+  assert.ok(JSON.parse(loose.out).warnings.some((w) => /W-CR-HEAD-MISSING/.test(w.message)), loose.out);
+  const strict = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(strict.code, 1, strict.out);
+  assert.ok(JSON.parse(strict.out).errors.some((e) => /W-CR-HEAD-MISSING/.test(e.message)), strict.out);
+
+  addReview(root, '评审记录-方案', { kind: 'plan', head: 'abc1234' });
+  addReview(root, '评审记录-变更', { kind: 'change', head: 'abc1234' });
+  addCr(root, 'CR-20261128-head-gap', {
+    status: 'done', size: 'L', affects: 'impl', docs: 'none', docsReason: '无联动',
+    head: 'abc1234', review: reviewPaths,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(green.code, 0, green.out);
+});
+
+test('G12 warns W-CR-REPRO / W-CR-REDGREEN on bug CRs and passes --strict when filled', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-bug-gap', {
+    type: 'bug', status: 'done', size: 'S', docs: 'none', docsReason: '无联动', body: BUG_BODY,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const loose = run(GATE, [root, 'check', '--json']);
+  assert.equal(loose.code, 0, loose.out);
+  const looseText = JSON.parse(loose.out).warnings.map((w) => w.message).join('\n');
+  assert.match(looseText, /W-CR-REPRO/);
+  assert.match(looseText, /W-CR-REDGREEN/);
+  const strict = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(strict.code, 1, strict.out);
+  const strictText = JSON.parse(strict.out).errors.map((e) => e.message).join('\n');
+  assert.match(strictText, /W-CR-REPRO/);
+  assert.match(strictText, /W-CR-REDGREEN/);
+
+  addCr(root, 'CR-20261128-bug-gap', {
+    type: 'bug', status: 'doing', size: 'S', docs: 'none', docsReason: '无联动',
+    repro: 'node --test tests/bug.test.mjs', body: BUG_BODY,
+  });
+  addCr(root, 'CR-20261128-bug-fixed', {
+    type: 'bug', status: 'done', size: 'S', docs: 'none', docsReason: '无联动',
+    repro: 'node --test tests/bug.test.mjs',
+    red: 'node --test tests/bug.test.mjs',
+    green: 'node --test tests/bug.test.mjs',
+    body: BUG_BODY,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check', '--strict', '--json']);
+  assert.equal(green.code, 0, green.out);
 });
 
 // --- doc-snapshot ----------------------------------------------------------

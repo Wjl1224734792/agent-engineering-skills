@@ -40,9 +40,15 @@ T2 项目没有 `docs/` 树时，`tmp/<run>/01-approval … 05-record` 就是变
 | `owner` / `batch` | 否 | 负责人 / PRD 批次号 |
 | `depends` | 否 | 逗号分隔的 CR id（文件名去 `.md`） |
 | `spec` | 否 | 逗号分隔的仓库相对路径，可带 `#anchor` |
-| `review` | 否 | 逗号分隔的评审记录路径；`affects=spec` 进 `approved` 后至少一条 `kind=docs`；M/L 的 `done` 至少一条 `kind=change`，且全部 `approved` / `blocking=0` |
+| `review` | 否 | 逗号分隔的评审记录路径；`affects=spec` 的 `approved` / `doing` / `done` 至少一条 `kind=docs|pre`（否则 `E-CR-REVIEW-KIND`）；M/L 的 `doing` / `done` 至少一条 `kind=plan|pre` 且 `approved` / `blocking=0`（缺则 `W-CR-PLAN-REVIEW`，`--strict` 升 error；有记录未通过 `E-CR-PRE-BLOCK`）；M/L 的 `done` 至少一条 `kind=change`，且全部 `approved` / `blocking=0`；未通过的历史评审记录应从 `review` 移除或重签，避免挡住当前状态 |
 | `blocked_by` | 否 | `status=blocked` 时必填：OP / CR / 外部依赖 |
 | `tracker` | 否 | 外部 issue 链接（可选） |
+| `docs` | 否 | 本次同批更新的阶段文档仓库相对路径（可带 `#anchor`），英文逗号分隔；无联动写 `none`（缺字段 `W-CR-DOCS`，`--strict` 升 error；路径不存在 `E-CR-DOCS-PATH`；`affects=spec` 写 `none` 报 `E-CR-DOCS-SPEC`） |
+| `docsReason` | 否 | `docs: none` 时的一行理由（缺失或为空 `W-CR-DOCS-REASON`，`--strict` 升 error） |
+| `head` | 否 | 本次变更证据对应的提交 sha（`git rev-parse HEAD` 的值，只作字符串比对，脚本不调用 git）；与评审记录 `head` 不一致 `E-CR-REVIEW-HEAD`；仅一方有 `W-CR-HEAD-PARTIAL`；M/L 的 `done` 双方都没有 `W-CR-HEAD-MISSING`（`--strict` 升 error） |
+| `repro` | 否 | 仅 `type: bug`：复现命令或测试名（`doing` / `done` 缺失 `W-CR-REPRO`，`--strict` 升 error） |
+| `red` | 否 | 仅 `type: bug`：修复前必须失败的命令（`done` 缺失 `W-CR-REDGREEN`，`--strict` 升 error） |
+| `green` | 否 | 仅 `type: bug`：修复后必须通过的命令（同上） |
 
 正文六节：**问题与影响 / 验收标准（AC）/ 非目标 / 影响面与实施顺序 / 验证证据 / 回滚**；`type=bug` 追加**复现 / 根因 / 回归测试**。完整骨架见 [doc-pipeline/templates/CHANGE-RECORD.md](doc-pipeline/templates/CHANGE-RECORD.md)。
 
@@ -61,9 +67,9 @@ proposed ──AC 锁定──▶ approved ──开工──▶ doing ──证
 |---|---|---|
 | `proposed` | 建单，AC 可草稿 | AC 锁定后 `approved`；不要了 `dropped` |
 | `approved` | AC 非空、范围锁定；**口径变更此前已拿到就绪收据** | 开工 `doing` |
-| `doing` | 有 owner、`updated` | 证据齐 `done`；受阻 `blocked` |
+| `doing` | 有 owner、`updated`、`docs` 已声明（`none` 需 `docsReason`）；`type=bug` 有 `repro`；M/L 已挂 `kind=plan|pre` 实现前评审且 `approved` / `blocking=0` | 证据齐 `done`；受阻 `blocked` |
 | `blocked` | `blocked_by` + 一行原因 | 解除回 `approved` / `doing` |
-| `done` | 验证证据非空 + CHANGELOG 行 + 索引已重建；M/L 有 `kind=change` 评审且 `blocking=0`、最近连续两轮无新增；口径变更收据未 stale | 重开回 `doing`（写重开原因） |
+| `done` | 验证证据非空 + CHANGELOG 行 + 索引已重建；M/L 有 `kind=plan|pre` 与 `kind=change` 评审且 `blocking=0`、按 [layers.md §5.3](layers.md) 分档收敛（普通：最近一轮无新增；高风险信号：连续两轮无新增）；CR 与评审记录 `head` 一致（M/L 双方都有）；`type=bug` 有 `repro` / `red` / `green`；口径变更收据未 stale | 重开回 `doing`（写重开原因） |
 | `dropped` | 一行原因 | 终态，正文保留 |
 
 ## 4. 建单门槛
@@ -90,9 +96,10 @@ proposed ──AC 锁定──▶ approved ──开工──▶ doing ──证
 1. 「验证证据」有真实命令、测试名或输出摘录（`docs-gate` G12 拦）；
 2. CHANGELOG 加一行（面向使用者；CR 面向接手者，可选链 id，不互为镜像）；
 3. 跑 `docs-gate <root> fix` 重建 CR 索引；
-4. M/L 变更：评审记录含 `kind=change`、`blocking=0`，且最近连续两轮无新增 blocking；分级、判别证据与升级阀见 [layers.md §5](layers.md)；
-5. `affects=spec` 另跑 `docs-ready check`，不得出现 `E-STATE-STALE`；
-6. `status: done` 与 `updated` 同批更新。
+4. M/L 变更：评审记录含 `kind=plan|pre`（实现前/方案批准，进 `doing` 前）与 `kind=change`（终审，`done` 前）、`blocking=0`，且按 [layers.md §5.3](layers.md) 风险分档收敛（普通最近一轮无新增；高风险信号连续两轮无新增）；分级、判别证据与升级阀见 [layers.md §5](layers.md)；
+5. 评审记录 `head` 与 CR `head` 一致（M/L 的 `done` 双方都应填写；单边缺失 `W-CR-HEAD-PARTIAL`，始终只告警；双方缺失 `W-CR-HEAD-MISSING`，`--strict` 拦截）；
+6. `affects=spec` 另跑 `docs-ready check`，不得出现 `E-STATE-STALE`；
+7. `status: done` 与 `updated` 同批更新。
 
 改 CR 的状态**不会**让就绪收据失效（哈希已排除 `变更/` 与 `开放项.md`）；改 PRD/契约**会**——这正是想要的旋钮方向。
 
@@ -111,7 +118,7 @@ node .agents/scripts/docs-gate.mjs <root> backlog --conflicts       # spec 指�
 
 `backlog` 直接扫 CR frontmatter，不读索引；索引坏了不影响命令。`--topo` 视图形就是原来的「开发顺序」，但可增量、可并行、没有单文件热点。
 
-G12（`docs-gate check`）逐张校验：文件名、必填字段与枚举、`spec`/`review`/`depends` 引用存在、`affects=spec` 的 `kind=docs` 评审、M/L 的 `done` 有 `kind=change` 且 `blocking=0`、`done` 证据、`blocked_by`、索引逐行同步；警告只两条：正文 >120 行、bug 缺三节。
+G12（`docs-gate check`）逐张校验：文件名、必填字段与枚举、`spec`/`review`/`depends`/`docs` 引用存在、`affects=spec` 的 `kind=docs|pre` 评审、M/L 的 `doing`/`done` 有 `kind=plan|pre` 评审且通过、M/L 的 `done` 有 `kind=change` 且 `blocking=0`、`done` 证据、`blocked_by`、索引逐行同步。新增码与级别（下列 warning 在 `--strict` 下升 error）：`W-CR-DOCS`（缺 `docs`）、`W-CR-DOCS-REASON`（`docs: none` 缺 `docsReason`）、`W-CR-PLAN-REVIEW`（M/L 且 `doing`/`done` 未挂 `kind=plan|pre`）、`W-CR-HEAD-MISSING`（M/L `done` 双方都无 `head`）、`W-CR-REPRO`（bug 且 `doing`/`done` 缺 `repro`）、`W-CR-REDGREEN`（bug 且 `done` 缺 `red` 或 `green`）；始终 error：`E-CR-DOCS-PATH`（`docs` 路径不存在）、`E-CR-DOCS-SPEC`（`affects=spec` 且 `docs: none`）、`E-CR-PRE-BLOCK`（M/L 的 `kind=plan|pre` 记录未通过：`status !== approved` 或 `blocking > 0`）、`E-CR-REVIEW-HEAD`（CR 与评审 `head` 不一致）；始终 warning：`W-CR-HEAD-PARTIAL`（仅一方有 `head`）。其余既有 warning 项：正文 >120 行、bug 缺三节（不随 `--strict` 升级）。
 
 **无脚本降级**：照模板建 CR → 在 `变更/README.md` 的 `cr-index` 区块内按 id 插一行（保留起止标记）→ 改 `status`/`updated` → 按关闭清单人工核对 → 关闭时写 CHANGELOG。`backlog` 人工按状态与 `depends` 筛。标准不降。
 

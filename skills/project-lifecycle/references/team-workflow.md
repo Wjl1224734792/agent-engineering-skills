@@ -81,7 +81,7 @@
 1. **同步主干**：rebase 到最新 main（或按团队约定合并 main）；无未解决冲突。
 2. **复跑门禁**：在最后一次改动/解冲突后的最新提交上跑 `test`、`lint`、`format`、`typecheck`、`docs-gate check`，启用了 `AC-###` 时跑 `spec-check`（按仓库实际）；贴命令、exit code、关键输出。
 3. **AC 与文档**：AC 逐条证据（`auto/gate/manual`）；文档同批更新（契约 / schema / AGENTS wiki / 运行链路 / CHANGELOG / CR）；口径文档改动已重跑就绪检查。
-4. **评审**：有独立上下文（独立评审者 / 新会话 / OCR native 等）就做独立评审；没有就按单上下文自查并如实记录，不伪造轮次。M/L 的 `kind=change` 评审记录 `blocking=0` 且最近连续两轮无新增；non-blocking 已落 `开放项.md` 或 S 级 CR。
+4. **评审**：有独立上下文（独立评审者 / 新会话 / OCR native 等）就做独立评审；没有就按单上下文自查并如实记录，不伪造轮次。M/L 的 `kind=change` 评审记录 `blocking=0` 且按 [layers.md §5.3](layers.md) 风险分档收敛（普通：最近一轮无新增；高风险信号：连续两轮无新增）；non-blocking 已落 `开放项.md` 或 S 级 CR。
 5. **干净交付**：CR 状态与证据就绪；无越界文件、无密钥、无生成物/临时文件；PR 描述按 [assets/pr-description.md](../assets/pr-description.md) 填全。
 
 ### 4.2 合并顺序（串行集成）
@@ -102,8 +102,8 @@
 
 - 评审者拿到：CR、AC、diff、本地门禁输出、受影响的 `spec` 文档；**不给实施者的完整上下文/辩解**（保持独立判断）。
 - 评审输出按 [REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)：结论先行 → Findings 表（severity / 位置 / 根因 / 处置 / 判别证据 / 来源）→ 需拍板项 → 轮次表 → 机读块。
-- 外部评审器（OCR）可先跑一轮生成候选 finding；评审者核实后写入评审记录（见 [ai-code-review.md](ai-code-review.md)）。
-- 终止条件沿用 [layers.md §5.3](layers.md)：未决 blocking=0，且最近连续两轮（含首轮）无新增 blocking。
+- 外部评审器（OCR）可先做预审扫描：输出是 claim，不产出评审记录、不判 blocking，不占轮次；作为独立评审来源运行时，其结果经核实后写入评审记录并承担 blocking 判定才计为一轮评审（同上下文 delegation 仍只是自查）；见 [ai-code-review.md](ai-code-review.md)。
+- 终止条件沿用 [layers.md §5.3](layers.md)：未决 blocking=0，且最近一轮无新增 blocking（高风险信号连续两轮，含首轮）。
 - 合并前解冲突若引入新改动，评审者需复核受影响 hunk；不能沿用解冲突前的批准。
 
 ## 6. 交接与长期维护

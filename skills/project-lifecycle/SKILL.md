@@ -15,7 +15,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 
 - 适用：任何软件项目的开发、维护与长期演进；单代理顺序执行即可。不适用：纯问答、一次性脚本、只读咨询（可只取 §7 DoD）。
 - 优先级：**宿主/仓库指令**（`AGENTS.md`、`CLAUDE.md`、`README`、`CONTRIBUTING`、`docs/`）> 本规范 > 个人偏好。更具体技能（`tdd` / `systematic-debugging` / `verification-before-completion`）对应小节优先，本规范负责串成闭环。
-- 子代理不是前提：没有就串行；有子代理时门禁、证据与责任仍由当前代理承担。多代理组装见 [layers.md](references/layers.md)；人类协作/多分支合并见 [team-workflow.md](references/team-workflow.md)。
+- 子代理不是前提：没有就串行；有子代理时门禁、证据与责任仍由当前代理承担。多代理组装见 [layers.md](references/layers.md)；四种宿主形态（单代理 / 主代理+子代理 / 平台 LOOP / 聊天式主控）的义务绑定与跨形态并发见 [host-adapters.md](references/host-adapters.md)；人类协作/多分支合并见 [team-workflow.md](references/team-workflow.md)。
 
 | 场景 | 用哪个 |
 |---|---|
@@ -98,12 +98,13 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 6. **文档门禁**：有文档门禁脚本就跑并贴输出；没有则过 [documentation.md §8.2](references/documentation.md) 清单。
 7. **风险可控**：风险改动有回滚步骤；未验证项逐条列出。
 8. **文档就绪**：动口径 → 范围已声明、占位/空壳清零、跨文档数字一致、追溯无孤儿、独立评审记录与有效凭据；没动 → 写「本次不涉及口径变更，文档未动」。
-9. **变更评审**：M/L 变更 `done` 前有 `kind=change` 独立评审记录，`blocking=0` 且连续两轮无新增 blocking；S 豁免（[layers.md §5](references/layers.md)）。
+9. **变更评审**：M/L 变更 `done` 前有 `kind=change` 独立评审记录，`blocking=0` 且按 [layers.md §5.3](references/layers.md) 风险分档收敛（普通：最近一轮无新增；高风险信号：连续两轮无新增）；S 豁免（[layers.md §5](references/layers.md)）。
 10. **可执行契约**：可机测规范/契约已落测试或检查（含反例）；新增门禁有违规必红测试；删除旧规范文字前已确认承接检查必红；启用 `AC-###` 约定的项目 `spec-check` 无 error。
+11. **联动与证据指纹**：CR 的 `docs` 声明同批更新的阶段文档（无联动写 `none` + `docsReason`，`affects=spec` 不得 `none`）；M/L 变更挂 `kind=pre`（兼容 `kind=plan`）实现前评审且 `approved` / `blocking=0`（缺 `W-CR-PLAN-REVIEW`；未通过 `E-CR-PRE-BLOCK`），CR 与评审记录 `head` 一致；bug 的 `doing`/`done` 有 `repro`，`done` 有 `red`/`green`（`docs-gate check` 机检，`--strict` 将缺项升 error）。
 
 **证据格式**：`命令 + 工作目录 + exit code + 关键输出（2–5 行）+ 时间/环境`。**禁止**：旧输出/推断/转述代替复跑；跳过/删除/弱化测试；只跑目标测试就宣称全绿；把失败当"已知问题"继续交付。**无法验证时**写"未验证 + 原因 + 建议验证方式"，不降低标准。
 
-**收尾九问**：① 最后改动后复跑了吗？② AC 都有证据吗？③ diff 干净且只含本任务吗？④ 文档三类落档、版本/索引一致吗？⑤ 文档治理自检过了吗？⑥ 接手者不看对话能继续吗？⑦ 口径文档动了凭据有效吗？⑧ AGENTS wiki 同步了吗？⑨ M/L 评审 `blocking=0` 且连续两轮无新增吗？
+**收尾九问**：① 最后改动后复跑了吗？② AC 都有证据吗？③ diff 干净且只含本任务吗？④ 文档三类落档、版本/索引一致吗？⑤ 文档治理自检过了吗？⑥ 接手者不看对话能继续吗？⑦ 口径文档动了凭据有效吗？⑧ AGENTS wiki 同步了吗？⑨ M/L 评审 `blocking=0` 且按风险分档无新增吗？
 
 ## 8. 长期维护与演进（摘要）
 
@@ -158,6 +159,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 - [references/development.md](references/development.md) 新建/功能/缺陷/发布流程；[references/maintenance.md](references/maintenance.md) 接手/维护/债务/演进；[references/verification.md](references/verification.md) 门禁与证据；[references/memory.md](references/memory.md) 记忆/ADR/上下文
 - [references/documentation.md](references/documentation.md) 文档三类治理/预算/快照/就绪门禁；[references/docs-seven-phase.md](references/docs-seven-phase.md) 七阶段 T0–T3/建树/变更联动；[references/change-records.md](references/change-records.md) CR 台账/状态机/backlog
 - [references/layers.md](references/layers.md) 责任层义务卡/评审分级收敛；[references/team-workflow.md](references/team-workflow.md) 单人/团队/多分支合并；[references/ai-code-review.md](references/ai-code-review.md) 外部 AI 评审；[references/executable-contracts.md](references/executable-contracts.md) 可执行契约
+- [references/host-adapters.md](references/host-adapters.md) 宿主形态适配：四种形态×九张义务卡、节点契约、平台路径硬约束、自检清单与跨形态并发
 - [references/phased-development.md](references/phased-development.md) 业务驱动分期/最小不变量骨架/滚动路线图；[references/repo-wiki.md](references/repo-wiki.md) 多层 AGENTS wiki/R1–R5
 - [references/fallbacks.md](references/fallbacks.md) 能力降级；[references/anti-patterns.md](references/anti-patterns.md) 完整反模式；[references/skill-changelog.md](references/skill-changelog.md) 规范变更记录
 - [references/doc-pipeline/README.md](references/doc-pipeline/README.md) 七阶段写作规范与 24 件模板（ROADMAP / PRD / FRD / ARCHITECTURE-SKELETON / API / DATA-MODEL / RUNTIME-FLOW / TEST-PLAN / CHANGE-RECORD …）
@@ -168,4 +170,4 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 
 ## 16. 规范自身的演进
 
-- 规则有害或过时：在项目里记录偏差与理由，修订本规范，不静默违反。每次修订递增版本并追加变更记录；当前 **1.9.0**，完整历史见 [references/skill-changelog.md](references/skill-changelog.md)；破坏性调整说明迁移方式。
+- 规则有害或过时：在项目里记录偏差与理由，修订本规范，不静默违反。每次修订递增版本并追加变更记录；当前 **1.12.0**，完整历史见 [references/skill-changelog.md](references/skill-changelog.md)；破坏性调整说明迁移方式。

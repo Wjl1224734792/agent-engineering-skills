@@ -46,7 +46,7 @@ const USAGE = `用法：
 命令：
   init     写初始状态 ${STATE_REL}（默认 dry-run；--write 才落盘；已存在一律跳过不覆盖）
   check    跑就绪机检：阶段产物 / 空壳 / 占位符 / na 理由 / FR↔FP 追溯 / 计划 docsRead / 收据是否过期
-  approve  在 check 通过且评审记录为 approved 时签发收据（ok + docsHash + approvedAt）
+  approve  在 check 通过且评审记录为 approved（kind=docs|pre）时签发收据（ok + docsHash + approvedAt）
   status   打印收据现状与实时哈希比较（派发门用同一判据）
 
 选项：
@@ -219,11 +219,13 @@ function runApprove() {
   }
   const recordText = readFileSync(reviewAbs, 'utf8');
   const record = parseReviewRecord(recordText);
-  const approved = record !== null && record.status === 'approved' && Number(record.blocking ?? 0) === 0;
+  const kindOk = record !== null && (record.kind === 'docs' || record.kind === 'pre');
+  const approved = record !== null && record.status === 'approved' && Number(record.blocking ?? 0) === 0 && kindOk;
   if (!approved) {
-    const hint = record === null
-      ? `缺机读块（${REVIEW_BEGIN} … ${REVIEW_END}），按 docs-seven-phase §5 生成`
-      : `status=${JSON.stringify(record.status)} blocking=${JSON.stringify(record.blocking)}；只有 approved + blocking 0 可签发`;
+    let hint;
+    if (record === null) hint = `缺机读块（${REVIEW_BEGIN} … ${REVIEW_END}），按 docs-seven-phase §5 生成`;
+    else if (!kindOk) hint = `kind=${record.kind === undefined ? '（缺）' : JSON.stringify(record.kind)}；docs-ready approve 只接受 kind=docs|pre`;
+    else hint = `status=${JSON.stringify(record.status)} blocking=${JSON.stringify(record.blocking)}；只有 approved + blocking 0 可签发`;
     const message = `E-REVIEW-NOT-APPROVED 评审记录未通过：${reviewPath}（${hint}）`;
     if (asJson) console.log(JSON.stringify({ ok: false, root, error: message }, null, 2));
     else console.error(`[docs-ready] ${message}`);

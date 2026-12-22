@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -14,6 +14,7 @@ import test from 'node:test';
 const SCRIPTS = join(import.meta.dirname, '..', 'scripts');
 const GATE = join(SCRIPTS, 'docs-gate.mjs');
 const CHECK = join(SCRIPTS, 'doc', 'doc-check.mjs');
+const DOC_INIT = join(SCRIPTS, 'doc', 'doc-init.mjs');
 const T1 = ['CONSTITUTION', 'ARCHITECTURE', 'DECISIONS', 'RUNBOOK', 'CHANGELOG', 'HEALTH'];
 
 function run(script, args) {
@@ -46,6 +47,19 @@ test('doc-check does not require a stale 评审记录/README.md to be indexed', 
   write(root, 'docs/07-治理/评审记录/README.md', '# 评审记录索引\n\n| 日期 | 主题 | 结论 | 文件 |\n|---|---|---|---|\n');
   const res = run(CHECK, [root]);
   assert.equal(res.code, 0, `评审记录/README.md 已停建，存量文件不应触发 E-UNINDEXED：${res.out}`);
+});
+
+test('doc-init --tier 3 --write 提示启用 traceability.enabled 且不自动写配置', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-init-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dry = run(DOC_INIT, [root, '--tier', '3']);
+  assert.equal(dry.code, 0, dry.out);
+  assert.doesNotMatch(dry.out, /traceability\.enabled/);
+  const wrote = run(DOC_INIT, [root, '--tier', '3', '--write']);
+  assert.equal(wrote.code, 0, wrote.out);
+  assert.match(wrote.out, /traceability\.enabled/);
+  assert.ok(existsSync(join(root, 'docs', '01-需求')), '树仍应正常创建');
+  assert.ok(!existsSync(join(root, '.agents', 'docs.config.json')), 'doc-init 不得自动写配置文件');
 });
 
 test('doc-check skips dead links inside archived change records', (t) => {

@@ -2,6 +2,144 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.9.0] - 2026-12-22
+
+**批次 B：阶段文档与接入清单。** 把 P3 阶段状态与 PRD/FRD 补齐，补 `W-TRACE-OFF` 追溯未启用可见性与 `doc-init` 启用提示，统一团队/平台 `--strict` 接入说明，并修正 R2 记录的三条 low 措辞。
+
+### Added
+
+- **P3 阶段文档**：`prd/PRD-质量验证与技能评测.md` 与 `frd/FRD-质量验证与技能评测.md`（FR-6–FR-11 / FP-6.1–FP-11.1 / AC-007–AC-012），按三批交付组织（第一批已交付 3.7.0 / 3.8.0：工件化收据 + 形态适配 + 评审模型精简；第二批：技能触发/行为评测清单与正反例、模板/门禁一致性检查与迁移评估；第三批：AI 说明文字审计、保留文字盲测协议含降级路径）。
+- **`W-TRACE-OFF`**（`scripts/lib/docs-state.mjs` `checkReadiness`）：`docTier=3` 且 `.agents/docs.config.json` 未把 `traceability.enabled` 设为 `true` 时给 advisory warning，提示 AC↔`@ac` 追溯未机检；不阻断、不随 `--strict` 升级，保持 `spec-check.mjs` 的 opt-in 默认。
+- **`doc-init --tier 3 --write` 提示**（`scripts/doc/doc-init.mjs`）：输出一行建议在 `.agents/docs.config.json` 启用 `traceability.enabled`；不自动写入配置文件、不改变投放结果。
+- **接入说明**：`host-adapters.md` §4.1、`documentation.md` §8.3、`README.md` / `README.en.md` 增加团队与平台 LOOP 统一 `--strict` 与可选本地 `pre-commit` / `pre-push` hook 的建议（不新增 CI 配置）；`docs-seven-phase.md` §5 与 `documentation.md` §8.1 补 `W-TRACE-OFF` 口径。
+- **测试**：`tests/docs-ready.test.mjs` 新增 `W-TRACE-OFF` 正反例（T3 未启用或显式 `false` → 有且 `--strict` 不升级；`enabled: true` 或非 T3 → 无）；`tests/doc-check.test.mjs` 新增 `doc-init` 提示且不写配置用例；`tests/skills-integrity.test.mjs` 根级链接检查纳入 P3 PRD/FRD。
+
+### Changed
+
+- **`ROADMAP.md` v1.1 → v1.2**：当前阶段 P3，更新日期 2026-12-22；P2 `active → done`（退出标准补 3.6.0 / 3.6.1 已交付与门禁/投放演练证据，PRD/FRD 指针不变）；P3 `planned → active`（In 补工件化收据与 `host-adapters.md` 形态适配，退出标准补「新增检查有正反例（3.7.0 / 3.8.0 已达成）」，PRD/FRD 指针指向新建两篇）；P1 / P4 行未改。
+- **R2 low 措辞修正**：`CHANGELOG.md` 3.8.0 小节与 `skills/project-lifecycle/references/skill-changelog.md` 的「并入终审记录」改为「并入评审者记录」；`host-adapters.md` 节点契约「是否消耗评审轮次」行补条件「且产出评审记录并承担 blocking 判定」；`CHANGELOG.md` 3.8.0 小节把 `kind=pre` 枚举归属改述为由消费方 `scripts/lib/cr.mjs` / `scripts/docs-ready.mjs` 校验（解析层不校验）。
+- **版本与索引**：`package.json` 3.8.0 → 3.9.0；`SKILL.md` §16 技能版本 1.11.0 → 1.12.0、`skill-changelog.md` 追加 1.12.0；`CHANGELOG.md` 新增本 3.9.0 节。
+
+### Compatibility
+
+- `W-TRACE-OFF` 是 advisory warning（exit 0），不随 `--strict` 升级；无 `.agents/docs.config.json`、`docTier≠3` 或 `traceability.enabled: true` 的项目不受影响。
+- `spec-check.mjs` 的 opt-in 默认不变（未发现 `AC-###` 仍自动跳过、exit 0）；`doc-init` 仅新增一行 human 输出提示，不写配置、不改变写入结果；`--json` 输出保持纯 JSON。
+- 不新增 npm 依赖、脚本不调用 git、不新增 CI 配置、不改 `DROPIN_SKILLS`、不新增技能目录；本仓库仍按根级 `ROADMAP.md` + `prd/` + `frd/` 组织，不建 `docs/01..07` 树。
+
+### 回退
+
+- `git revert v3.9.0`（批次 B 单批回退；P3 PRD/FRD、`W-TRACE-OFF`、`doc-init` 提示与接入说明移除，`ROADMAP.md` 回到 v1.1；3.7.0 / 3.8.0 不受影响）。
+
+### 评审
+
+- R1（2026-12-22，独立只读评审，不同上下文；范围＝v3.9.0 批次 B，命中高风险信号，按 `layers.md` §5.3 需连续两轮无新增 blocking）：`changes-requested`，blocking=1。
+  - blocking（high）：`frd/FRD-质量验证与技能评测.md` 把评审记录 `kind` 写成「必填＝是」，与实现不符（G12 对无 `kind` 的旧记录按 `docs` 兼容，仅 `docs-ready approve` 缺 `kind` 拒签）→ 已改为条件式描述，未改 `cr.mjs` / `docs-ready.mjs`。
+  - non-blocking（medium）：批次 B 自身交付的 `W-TRACE-OFF`、`doc-init` 提示、`--strict` 接入说明未进入 P3 需求链 → 已补 FR-12 / FP-12.1 / AC-013，并在 ROADMAP P3 的 In 范围补一句。
+  - non-blocking（low）：ROADMAP P3「依据」列只写 3.9.0，与 P2 枚举口径不对称 → 已补 3.7.0 / 3.8.0 / 3.9.0；`docs` 触发条件描述比实现窄 → 已改为「任意 status 缺 `docs` 均告警」。
+  - non-blocking（low）：新建 PRD / FRD 为纯 LF，与同批新增文件及工作树风格不一致 → 已统一为 CRLF。
+  - 拍板确认：`W-TRACE-OFF` 只认 `.agents/docs.config.json` 的 `docTier === 3`（无 config 按 `docTier=1` 不提示），且不随 `--strict` 升级；P3 阶段标签「v3.7.0」按本仓既有约定保留不改。
+- R2（2026-12-22，独立只读评审，不同上下文；范围＝R1 findings 处置 + 本轮改动 hunk + 判别证据，未重新通读全量）：`approved`，blocking=0，连续无新增 blocking 计数 = 1。
+  - R1 的 1 条 blocking 与 4 条 non-blocking 全部按拍板口径处置到位；实现侧未被改动（G12 对缺 `kind` 的旧记录按 `docs` 兼容、`docs-ready approve` 缺 `kind` 拒签，均为既有逻辑）。
+  - 门禁：`node --test tests/` 115 pass / 0 fail；技能脚本 27 pass / 0 fail；`spec-check` 仍 opt-in 跳过；`wiki-check` / `docs-check` 各 0 error 0 warning；投放演练 100 文件一致、二次 install 幂等，根级 `adr/` / `prd/` / `frd/` / `ROADMAP.md` 均未被投放。
+  - 本轮新增 non-blocking（medium）：AC-013 声明的测试覆盖超出实际（无 config 分支无断言；`--strict` 接入说明正文无断言）→ 已补两处断言，AC 措辞不收窄。
+  - 本轮新增 non-blocking（low）：FP-6.2 的 `kind` 行未标作用域 → 已补「本表按 `docs-ready approve` 签发口径」说明。
+  - 遗留开放项：本批命中高风险信号，需 R2 与 R3 连续两轮无新增 blocking 才收口；`ROADMAP.md` / `CHANGELOG.md` 为纯 LF、两份新 PRD/FRD 为 CRLF，工作树本就混用，提交侧由 `core.autocrlf` 归一，不做统一。
+- R3（2026-12-22，独立只读评审，不同上下文；范围＝R2 两条 non-blocking 处置 + 本轮改动 hunk + 判别证据）：`approved`，blocking=0，连续无新增 blocking 计数 = 2 —— **达到高风险信号的收口条件**（未决 blocking=0 且最近连续两轮无新增）。
+  - F1 的两条断言经独立变异实测有效：缺 config 也报 `W-TRACE-OFF` → 新用例转红；`--strict` 下把 `W-TRACE-OFF` 记为 error → 既有「不升级」用例转红；四处接入说明整段删除 → 四次全部转红。
+  - 本轮只写入预期的 4 个文件（`tests/docs-ready.test.mjs`、`tests/skills-integrity.test.mjs`、`frd/FRD-质量验证与技能评测.md`、`CHANGELOG.md`）；`scripts/` 的 `git diff` 哈希与 R2 基线逐字节一致（零逻辑改动）；`git diff --stat` 删除行数 −80 未变，即本轮无任何已跟踪文件删行。
+  - 门禁：`node --test tests/` 117 pass / 0 fail；技能脚本 27 pass / 0 fail；投放演练 100 文件一致、二次 install 幂等，根级 `adr/` / `prd/` / `frd/` / `ROADMAP.md` 均未被投放；v3.7.0 / v3.8.0 定点用例（`E-CR-PRE-BLOCK`、`kind=pre`、`approve` 拒签缺 `kind`、legacy 无 `kind`）全部 pass。
+  - 本轮新增 non-blocking（low，已记账为已知边界，不再重复计轮）：`tests/skills-integrity.test.mjs` 的接入说明断言是文件级关键词或运算，在 `host-adapters.md` 上只由 `pre-commit` 承担（该文件另有 3 处 `--strict`），因此「整段删除」四处全覆盖，但「单独删掉 `--strict` 措辞」在该文件上不触发；判定为可接受、不收紧（收紧会绑定具体排版并需另开一轮）。
+
+## [3.8.0] - 2026-12-22
+
+**批次 A：评审模型精简。** 实现前评审合并为 `kind=pre`（一次覆盖口径与方案），终审只判已冻结 AC、契约与判别证据；默认收口改为最近一轮无新增 blocking，高风险信号仍要求连续两轮；复审范围收窄，外部预审并入评审者记录。
+
+### Added
+
+- **评审记录 `kind=pre`**（`scripts/lib/docs-state.mjs` 读取并解析机读块；`kind` 枚举由消费方 `scripts/lib/cr.mjs` / `scripts/docs-ready.mjs` 校验，解析层不校验）：`kind` 枚举新增 `pre`（实现前评审：口径可否冻结 + 方案可否批准）；`docs` / `change` / `plan` 保留（`plan` 已废弃但仍接受）。
+- **G12 新码 `E-CR-PRE-BLOCK`**（`scripts/lib/cr.mjs`）：M/L 且 `status ∈ {doing, done}` 挂有 `kind=plan|pre` 记录但未通过（`status !== approved` 或 `blocking > 0`）时报 error；完全无记录仍报 `W-CR-PLAN-REVIEW`（`--strict` 升 error）。
+- **`adr/ADR-0001-评审轮次按风险分档.md`**：记录默认单轮收口、高风险信号（数据迁移 / 权限 / 资金 / 不可逆操作；跨 2+ 模块契约变更；本轮 finding ≥ 5；`affects=spec` 且 `size=L`）仍连续两轮、复审范围收窄、补偿条件、季度回退条件与影响面。
+- **`host-adapters.md` §2.1**：失败去向在平台 LOOP / 本地主代理 / 单代理三种形态下的实现（表 + 三条通用规则）；节点契约「失败去向」改为写目标义务 + 重跑输入，不写节点编号。
+
+### Changed
+
+- **判据归位**：口径部分（实现前评审 `kind=docs|pre`）判阶段产物（空壳/占位由机检 `E-DOC-PLACEHOLDER` / `E-DOC-THIN` 拦，评审不重复看）、跨文档数字与口径、FR↔FP 追溯无孤儿、**AC 可测且覆盖 FR（唯一一次判 AC 可测性）**、契约与 schema、页面布局逐页可落地、黄金集期望写死数字边界、`na` 理由、运行链路同批更新；方案部分（`kind=plan|pre`）判切片独立可验收、文件所有权无隐性共享、契约影响面、风险与回滚（门禁声明与 `backlog --conflicts` 冲突预警交给机检，评审不重复判）；终审（`kind=change`）只判实现是否满足已冻结 AC、是否破坏已冻结契约、判别证据是否齐全、blocking 计数，不再重判 AC 可测性（[layers.md](skills/project-lifecycle/references/layers.md) §2.6 / §5.7、[docs-seven-phase.md](skills/project-lifecycle/references/docs-seven-phase.md) §5）。
+- **`docs-ready approve`**（`scripts/docs-ready.mjs`）：新增 `kind` 校验，只接受 `kind ∈ {docs, pre}`（`status=approved` + `blocking=0` 判据不变）；`status` 子命令与既有收据读取逻辑不变。
+- **`affects=spec` 判据**（`scripts/lib/cr.mjs`）：`status ∈ {approved, doing, done}` 至少一份 `kind=docs|pre` 评审，码沿用 `E-CR-REVIEW-KIND`；M/L 的 `doing` / `done` 接受 `kind=plan|pre`；M/L 的 `done` 仍需 `kind=change` 且全部 `approved` / `blocking=0`。
+- **轮次与复审**（[layers.md](skills/project-lifecycle/references/layers.md) §5.3 / §5.5）：收口 = 未决 blocking=0 且最近一轮无新增 blocking；高风险信号仍要求最近连续两轮（含首轮）无新增；复审只复核「上轮 findings 处置 + 本次改动 hunk + 判别证据」，不重新通读全量；补偿条件全部保留（每条 blocking 配判别测试、返工后复核改动 hunk、non-blocking 当场记账且同一 id 在 3 个 CR 重复升 blocking、连续 3 轮新增 blocking 走升级阀）。`ai-code-review.md` 的轮次说明与 `team-workflow.md` / `SKILL.md` / `pr-description.md` 的旧表述同步改为指针或分档口径。
+- **记录形状**（`REVIEW-RECORD.md`）：新增实现前评审轻量形状（结论 + 需拍板项 + blocking findings + 机读块，不要求完整 findings 表与轮次表）；终审完整形状不变；修正「`kind=docs` 供 `docs-ready approve`」旧措辞为四类评审与 `kind=docs|pre`。
+- **宿主形态 / 外部评审**：`host-adapters.md` 节点契约失败去向改写、§6 跨形态并发两处收紧为 `team-workflow.md` §3.1 / §3.2 纯指针、义务卡表与聊天式路径改用 `kind=pre`（兼容 `plan`）；`ai-code-review.md` 明确 OCR 的两种用法按「是否产出评审记录并承担 blocking 判定」区分：预审扫描输出是 claim、不占轮次、结果并入评审者记录；作为独立评审来源时，结果经核实写入评审记录并承担 blocking 判定才计一轮。
+- **技能版本与索引**：`SKILL.md` §16 技能版本 1.10.0 → 1.11.0、`references/skill-changelog.md` 追加 1.11.0；根 `AGENTS.md` 文档索引新增 ADR 一行；`doc-pipeline/templates/CHANGE-RECORD.md` 与 `templates/README.md` 同步 kind 口径；`package.json` 3.7.0 → 3.8.0。
+
+### Compatibility
+
+- 存量 `kind=docs` 与 `kind=plan` 评审记录仍可用；M/L 的 `doing` / `done` 接受 `kind=plan|pre`（`plan` 废弃但仍接受）；G12 仍接受无 `kind` 的旧式评审记录按 `docs` 兼容。
+- **曾用 `kind=change` / `kind=plan` 记录签发 `docs-ready` 收据的项目，需要重跑一次 `docs-ready approve`（或补一份 `kind=docs` / `pre` 的记录）**；新 `approve` 只接受 `kind ∈ {docs, pre}`，缺 `kind` 同样拒签；既有已签发收据的 `status` 读取与哈希失效逻辑不受影响。
+- 不新增 npm 依赖、脚本不调用 git、不改 `spec-check.mjs` 默认、不改 `tests/dropin-skills.test.mjs` 的 `DROPIN_SKILLS`、不新增技能目录、不改用户级技能目录。
+
+### 回退
+
+- `git revert v3.8.0`（批次 A 单批回退；ADR 与 `kind=pre` 记录随批移除，已按 3.8.0 签发的收据需用 `kind=docs` 记录重跑 `docs-ready approve`）。
+
+### 评审
+
+- R1（2026-12-22，独立只读评审，不同上下文；范围＝v3.8.0 批次 A）：`changes-requested`，blocking=1。
+  - blocking（high）：`ai-code-review.md` 新增「OCR 预审不占轮次」但 §4.5 仍写「独立运行可作为一轮评审」、`team-workflow.md` §5 仍写「OCR 可先跑一轮」→ 已统一为「预审扫描不占轮次；作为独立评审来源时，结果经核实写入评审记录并承担 blocking 判定才计一轮」。
+  - non-blocking（medium）：判据归位正文在 `layers.md` §5.7 与 `docs-seven-phase.md` §5.2 出现两份副本 → §5.2 已收成指针。
+  - non-blocking（medium）：`host-adapters.md` §2.1 失败去向表写了具体角色名 → 已改通用措辞。
+  - non-blocking（low）：`layers.md` 的 `kind: plan` 描述「必须 / 已废弃」并列且未写 `pre` → 已改；`parseReviewRecord` 的 JSDoc 补注「枚举由消费方校验」。
+  - 遗留开放项：高风险信号为人工判档、机检不拦（已在 §5.3 与 ADR 声明）；`E-CR-PRE-BLOCK` 的副作用已在 `change-records.md` 提示。
+- R2（2026-12-22，独立只读评审，不同上下文；范围＝R1 findings 处置 + 本次改动 hunk + 判别证据，未重新通读全量）：`approved`，blocking=0。
+  - R1 的 1 条 blocking 与 4 条 non-blocking 全部按拍板口径处置到位：OCR 轮次口径在 `ai-code-review.md` §1 / §2 / §4.5 与 `team-workflow.md` §5 已统一（全文无第三种说法）；`docs-seven-phase.md` §5.2 已收成指针；`host-adapters.md` 无具体角色名；`layers.md` 的 `kind: plan` 描述已改；`parseReviewRecord` 仅补 JSDoc、未改行为；高风险信号已声明人工判档；`change-records.md` 已提示 `E-CR-PRE-BLOCK` 的副作用。
+  - 门禁：`node --test tests/` 112 pass / 0 fail；技能脚本 27 pass / 0 fail；投放演练 100 文件一致，根级 `adr/` 未被投放。
+  - 越界为零：修复轮未改判据逻辑、未新增机检码（`docs-state.mjs` 为 JSDoc-only）；`ROADMAP.md` / `prd/` / `frd/` / `spec-check.mjs` / `DROPIN_SKILLS` / 用户级技能目录均未改动；无 npm 依赖；脚本不调用 git；工作树仍未提交。
+  - 本轮新增 3 条 non-blocking（low，延期至下一批）：`CHANGELOG` 与 `skill-changelog` 的「并入终审记录」应改为「并入评审者记录」；`host-adapters.md` 节点契约的轮次行应补「且产出评审记录并承担 blocking 判定」；`CHANGELOG` 把 `kind=pre` 枚举归属写成 `parseReviewRecord`，应改述为由消费方 `cr.mjs` / `docs-ready.mjs` 校验。
+
+## [3.7.0] - 2026-12-22
+
+**变更义务机检化 + 宿主形态适配。** 把 CR 文档联动声明、M/L 方案批准评审、评审指纹（`head`）、bug 复现与红绿证据从散文落成仓库工件与 G12 机检码；新增 `host-adapters.md` 说明同一义务在单代理 / 主代理+子代理 / 平台 LOOP / 平台聊天式主控四种形态下由谁承担、缺省如何显式声明，以及跨形态并发约束。
+
+### Added
+
+- **CR frontmatter 可选字段**（`scripts/lib/cr.mjs`）：`docs`（同批更新的阶段文档路径，逗号分隔，可带 `#anchor`；无联动写 `none`）、`docsReason`、`head`（提交 sha，仅字符串比对、不调用 git）、`repro` / `red` / `green`（仅 `type: bug`）。
+- **评审记录机读块**：`kind` 枚举新增 `plan`（方案批准，M/L 的 `doing` / `done` 必须）；可选字段 `head` 与 CR 的 `head` 比对。既有 `docs` / `change` 判据不变，`docs-ready approve` 不因此改变。
+- **G12 新码**（`scripts/lib/cr.mjs` + `scripts/docs-gate.mjs`）：`W-CR-DOCS`、`E-CR-DOCS-PATH`、`W-CR-DOCS-REASON`、`E-CR-DOCS-SPEC`、`W-CR-PLAN-REVIEW`、`E-CR-REVIEW-HEAD`、`W-CR-HEAD-PARTIAL`、`W-CR-HEAD-MISSING`、`W-CR-REPRO`、`W-CR-REDGREEN`；表列带 `--strict` 升 error 的码在 `--strict` 下改记 error（与 G10 同款），其余维持 warning。
+- **`skills/project-lifecycle/references/host-adapters.md`**：定位与指针、四种形态×九张义务卡绑定表、节点契约模板、LOOP / 聊天式路径硬约束、形态自检清单（指向 `fallbacks.md` 降级）、反模式、跨形态并发（版本钉死仓库、一 CR 一分支与 `owner`、共享热点串行指回 `team-workflow.md §3–§4`、开工前 `backlog --conflicts` / `--topo`、统一 `--strict`）。
+- **`tests/docs-gate.test.mjs`**：为每个新码补正例/反例 fixture，含旧式 CR 无新字段默认仅 warning、exit 0 与 `--strict` 升级用例。
+
+### Changed
+
+- **`change-records.md`**：字段表补 6 个新字段；状态机进入条件（`doing` 需 `docs` 声明、bug 需 `repro`）；关闭清单加评审 `head` 与 CR `head` 一致；§6 列出全部新码与级别。
+- **`layers.md`**：§2.3 门禁补 M/L 需 `kind=plan` 评审；§4 指向 `host-adapters.md`；§5.6 机读块示例加 `head` 与 `kind: plan`。
+- **`docs-seven-phase.md`**：§4 步骤 5、§5、§6 脚本表补 `docs` 声明、方案评审、`head` 指纹、bug 红绿证据与新码。
+- **模板**：`CHANGE-RECORD.md` 补新字段与 bug 示例；`REVIEW-RECORD.md` 补 `kind=plan` / `head` 与三类评审说明。
+- **`SKILL.md` / `skill-changelog.md`**：§0 与 §15 补 `host-adapters.md` 指针；§7 完成定义新增第 11 条（联动声明 + 评审指纹 + bug 红绿证据）；技能版本 1.9.0 → 1.10.0。
+- **索引与版本**：`skills/project-lifecycle/AGENTS.md`、`skills/AGENTS.md`、根 `AGENTS.md` 文档索引、`README.md` / `README.en.md` reference 表同步；`package.json` 版本 3.6.1 → 3.7.0。
+- `package.json`：新增 `"type": "module"`，显式声明 ESM（全仓脚本本就是 `.mjs`，功能无变化）。
+
+### Compatibility
+
+- 新字段全部可选：既有 CR 无任何新字段时，默认只产生 warning、exit 0；`--strict` 或 `.agents/docs.config.json` 的 `docsGovernance.strict: true` 才把指定 warning 升为 error。
+- 不新增 npm 依赖，脚本不调用 git，不改 `spec-check.mjs` 默认行为，不改 `tests/dropin-skills.test.mjs` 的 `DROPIN_SKILLS`。
+- `--strict` 下既有 `W-CR-BUG-SECTIONS` / `W-CR-LONG` 仍为 warning，不随新码升级。
+
+### 评审
+
+- R1（2026-12-22，独立只读评审，不同上下文）：`changes-requested`，blocking=2。
+  - blocking（high）：新增 3.7.0 小节时误删已发布的 `## [3.6.1] - 2026-12-18` 标题，3.6.1 正文被并入 3.7.0 → 已补回标题，正文未动。
+  - blocking（high）：`host-adapters.md` §6 复制了 `team-workflow.md` §3.3 的五条处置规则却自述「只留指针」→ 已删规则，只留热点名称与指针。
+  - non-blocking（medium）：`docs` 非空但解析不出有效路径时静默通过 → 改为报 `E-CR-DOCS-PATH`。
+  - non-blocking（low）：`change-records.md` 关闭清单把 `W-CR-HEAD-PARTIAL` 写成 `--strict` 拦截 → 已改为「始终只告警」。
+  - 遗留开放项：`docs-ready approve` 不校验 `kind`（既有行为，非本次回归）；`W-CR-PLAN-REVIEW` 在 `status=doing` 时不判评审结论 —— 两项随下一批 `kind=pre` 一起加严。
+- R2（2026-12-22，独立只读评审，不同上下文；范围＝R1 findings 处置 + 本次改动 hunk + 判别证据，未重新通读全量）：`approved`，blocking=0。
+  - 两条 blocking 处置经独立证据确认：`^## \[` 序列 3.7.0 → 3.6.1 → 3.6.0，3.6.1 正文与 HEAD 逐字一致；`host-adapters.md` §6.3 只剩热点名称与指针，五条处置规则 grep 0 命中。
+  - 三条 non-blocking 处置与实现一致；`docs` 空路径经独立夹具实跑（4 张 CR 全报 `E-CR-DOCS-PATH`，CLI exit 1）。
+  - 追加项 `"type": "module"`：`package.json` diff 仅含 version 与 type；新断言在自建副本中删掉 `type` 后确实变红。
+  - 门禁：`node --test tests/` 108 pass / 0 fail；技能脚本测试 27 pass / 0 fail；投放演练 100 文件一致且幂等。
+  - 本轮新增 non-blocking（low，不修）：`host-adapters.md` §6.2 / §6.4 各保留一句与 `team-workflow.md` §3.1 / §3.2 同口径的短表述，与该文「不复制规则正文」自述存在边界张力 —— 判定为说明性内容，不构成 blocking。
+
+- **回退**：`git revert v3.7.0`。
+
 ## [3.6.1] - 2026-12-18
 
 **可执行契约补强：吸收 no-prose 的删除桶与删前验证（不引入独立七层框架）。** 规则能被代码/类型/检查承载时删原文而非留提醒；删旧文字前先确认检查会红；`manual` 不得以「没有现成插件」为理由；保留文字的盲测与审计格式纳入 P3。

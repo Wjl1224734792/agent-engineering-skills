@@ -114,6 +114,9 @@ if (asJson) {
     console.log(`  ${label}: ${a.path}`);
   }
   console.log(`[doc-init] ${write ? '新建' : '计划新建'} ${created} 项 / 跳过 ${skipped} 项${hasProject ? '' : '；缺 T1，先跑 take-over.mjs'}`);
+  if (write) {
+    console.log('[doc-init] 提示：建议在 .agents/docs.config.json 启用 traceability.enabled（让 spec-check.mjs 校验 AC↔@ac 追溯）。');
+  }
   if (!write) console.log('[doc-init] 未写入任何文件。');
 }
 process.exit(0);

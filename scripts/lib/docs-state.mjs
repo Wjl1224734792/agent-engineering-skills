@@ -478,6 +478,18 @@ function resolveFromRoot(root, value) {
   return isAbsolute(value) ? value : join(root, value);
 }
 
+/** 读取目标仓 `.agents/docs.config.json`（缺失/损坏按无配置处理；docTier 缺省 1）。 */
+function readDocsConfig(root) {
+  const file = join(root, '.agents', 'docs.config.json');
+  if (!existsSync(file)) return null;
+  try {
+    const config = JSON.parse(readFileSync(file, 'utf8'));
+    return typeof config === 'object' && config !== null ? config : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 计划联动：docTier=3 时每个任务必须声明 docsRead，且路径真实存在、不是被标 na 的阶段。 */
 function checkPlan(root, state, planPath, errors) {
   const abs = resolveFromRoot(root, planPath);
@@ -588,6 +600,17 @@ export function checkReadiness({ root, planPath = null, gate = 'dev', strict = f
   }
 
   checkTraceability(root, analyzed, errors, warnings, strict);
+  // 追溯未启用的可见性：T3 项目未启用 traceability.enabled 时提示 AC↔@ac 未机检。
+  // advisory：不随 --strict 升级，保持 spec-check 的 opt-in 默认（未发现 AC-### 自动跳过）。
+  const docsConfig = readDocsConfig(root);
+  const configTier = Number.isInteger(docsConfig?.docTier) ? docsConfig.docTier : null;
+  if (configTier === 3 && docsConfig?.traceability?.enabled !== true) {
+    warnings.push({
+      id: 'W-TRACE-OFF',
+      message: 'docTier=3 但未启用 traceability.enabled（.agents/docs.config.json）：AC↔@ac 追溯未机检；建议启用后运行 spec-check.mjs',
+      file: '.agents/docs.config.json',
+    });
+  }
   if (planPath !== null && planPath !== '') checkPlan(root, state, planPath, errors);
 
   if (state.review?.status !== 'approved') {
@@ -598,8 +621,9 @@ export function checkReadiness({ root, planPath = null, gate = 'dev', strict = f
 
 /**
  * 解析评审记录的机读块。
+ * kind 枚举：docs / pre / change / plan（plan 已废弃但仍接受），解析层不校验，枚举由消费方校验（`cr.mjs` / `docs-ready.mjs`）；head 为评审覆盖的提交 sha（只做字符串比对，不调用 git）。
  * @param {string} text review record markdown.
- * @returns {{status?: string, blocking?: number, scope?: string} | null}
+ * @returns {{status?: string, blocking?: number, scope?: string, kind?: string, head?: string} | null}
  */
 export function parseReviewRecord(text) {
   const start = text.indexOf(REVIEW_BEGIN);

@@ -30,3 +30,7 @@ test('npm 包带 CLI、技能与脚本，且零运行时依赖', () => {
   assert.ok(existsSync(join(ROOT, bin)), `bin 指向不存在的文件：${bin}`);
   assert.equal(pkg.dependencies, undefined, '不得引入运行时依赖');
 });
+
+test('package.json 显式声明 ESM（type=module）', () => {
+  assert.equal(pkg.type, 'module', 'package.json 顶层必须声明 "type": "module"');
+});

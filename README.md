@@ -32,7 +32,7 @@
 
 > 两者需要本机安装 `ocr` CLI（`npm i -g @alibaba-group/open-code-review`，Git ≥ 2.41）；native 需配置 LLM provider，delegation 不需要 OCR key；PR 模式额外需要 Python 3 与已登录 `gh`。它们是可选加速器，不装也能完整执行核心流程；接入规范见 `references/ai-code-review.md`。来源与许可见各技能目录 `PROVENANCE.md` / `LICENSE`。
 
-`project-lifecycle` 是唯一入口，按需加载十套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
+`project-lifecycle` 是唯一入口，按需加载十一套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
 
 | 能力 | reference | 何时加载 |
 |---|---|---|
@@ -40,6 +40,7 @@
 | 七阶段文档树：T0–T3 判据、建树/接手八步、变更联动、机检 → 独立评审 → 收据 | `references/docs-seven-phase.md` | 建文档基线、接手补文档、需求变更 |
 | 变更记录（CR）：一变更一文件、bug/feature 同轨、backlog 四视图、存量迁移 | `references/change-records.md` | 建单、决定下一步做什么、清理进度总表 |
 | 责任层义务卡：九层职责、单代理兜底、多代理组装、评审分级与收敛 | `references/layers.md` | 配置角色 / 多代理协作、判断能否关单 |
+| 宿主形态适配：四种形态×九张义务卡绑定、节点契约、平台路径硬约束、自检清单、跨形态并发 | `references/host-adapters.md` | 接入新宿主、编排平台节点、单代理与平台形态并行改同一仓库 |
 | 可执行契约：可机测默认机测、AC `auto/gate/manual`、稳定 ID 双向追溯、规范落门禁与反例、删条文前先红 | `references/executable-contracts.md` | 写 AC / 测试方案、把规范变成机检 |
 | 外部 AI 评审接线：OCR native/delegation、claim 核实、severity 映射、独立性与降级 | `references/ai-code-review.md` | 接入 OCR、处理外部 finding |
 | 人类协作工作流：单人开发 vs 团队成员分工、所有权、多分支并行与合并、冲突处置、main 常绿 | `references/team-workflow.md` | 自己开发或与团队成员分工、多分支并行合并、评审交接 |
@@ -142,6 +143,8 @@ cp -r "$repo"/scripts/* "$dst/scripts/"
 | 其它 | 按该 harness 的「技能目录」约定 | 只要认 `SKILL.md`，目录搬过去就能用 |
 
 > 下表前六行是各 harness 的公开约定，会随其版本变化——以官方文档为准；`.agents/skills/` 是当前多数 harness 共同支持的路径。
+
+> **接入后建议**：团队与平台 LOOP 场景对同一仓库统一给门禁命令加 `--strict`（如 `docs-gate.mjs <root> --strict`、`docs-ready.mjs <root> check --strict`），避免「一边 warning 一边 error」造成「本地过、平台不过」；本地可选加 `pre-commit` / `pre-push` hook 复跑同一组命令（做法见 `scripts/doc/README.md`「可选 git hook」），不新增 CI 配置。
 
 ## 门禁脚本怎么用
 

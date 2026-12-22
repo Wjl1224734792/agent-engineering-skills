@@ -84,7 +84,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
    | 技术选型 | **先写** ADR 再改代码 |
    | 完成一个任务 | 对应 CR 置 `done` + 验证证据 + `docs-gate fix`；依赖变化同批改 `depends` |
 
-5. **声明范围 + 机检**：只点亮本次确实要动的阶段，其余 `na` 并写可复核理由（例：纯后端 / 无界面 → `05-页面` 标 `na`）。口径变更在 CR 里记 `affects: spec`；纯实现/bug 记 `affects: impl`，不点亮七阶段。`docs-state.json` 已存在时 `init` 会跳过：直接编辑该文件把阶段改回 `required` 或写 `na` 理由——`na` 没有 CLI 入口。
+5. **声明范围 + 机检**：只点亮本次确实要动的阶段，其余 `na` 并写可复核理由（例：纯后端 / 无界面 → `05-页面` 标 `na`）。口径变更在 CR 里记 `affects: spec`；纯实现/bug 记 `affects: impl`，不点亮七阶段。CR 的 `docs` 字段声明本次同批更新的阶段文档仓库相对路径（可带 `#anchor`，英文逗号分隔）；无联动写 `none` 并在 `docsReason` 写一行理由；`affects=spec` 不得写 `none`（G12 的 `E-CR-DOCS-SPEC`）。`docs-state.json` 已存在时 `init` 会跳过：直接编辑该文件把阶段改回 `required` 或写 `na` 理由——`na` 没有 CLI 入口。
 
    ```bash
    node .agents/scripts/docs-ready.mjs <root> init --scope feature --require 03-契约 --require 07-治理 --write
@@ -97,21 +97,21 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 
 **不绿不许开发。** 顺序固定：
 
-1. **机检**：`docs-ready check` 清零 error。`E-PLAN-DOCSREAD`（任务必读为空或指向不存在的文档）、`E-PLAN-NA-CONFLICT`（读了被标 `na` 的阶段）、`E-DOC-PLACEHOLDER` / `E-DOC-THIN`（占位或空壳）都是硬错；`W-TRACE-FR` / `W-TRACE-FP`（追溯断链）由评审复核，`--strict` 时升 error。计划任务必须声明 `docsRead`（字符串数组，路径真实存在；`docTier=3` 时 G11 判空）——派单/任务卡原样带上「先读这些文档再动手」。
-2. **独立评审**：派一个**全新上下文、只读**的实例（有子代理就派，没有就新开只读会话），只给材料：`.agents/docs-state.json`、`docs/README.md`、受影响阶段文件清单、判据（有 `02-spec.md` / `02-impact.md` / `03-plan.json` 就带上），不给实施上下文。逐条判：
-   ① 阶段产物齐不齐、是不是空壳；② 跨文档数字与口径是否一致（实体数 / 端点 / FR / FP / AC / 参数值）；③ FR↔FP 追溯无孤儿；④ AC 可测且覆盖 FR；⑤ 契约与 schema 一致；⑥ 页面布局逐页可落地（有 UI 时）；⑦ 黄金集期望值写死数字边界；⑧ `na` 的理由站得住；⑨ 受影响核心场景的运行链路是否同批更新、失败分支是否有测试或显式未验证、锚点文件是否真实存在。
-   结论先行（可 / 修复后可 / 不可）+ Findings 表（severity / `file:line` / 根因 / 处置 / 判别证据）+ 需拍板项（只列不私改），结尾单行 `RESULT=approved|changes-requested blocking=<数字>`。只有结论「可」且 `blocking=0` 才写 `approved`；「修复后可」= `changes-requested`。分级、轮次与终止见 [layers.md §5](layers.md)。外部评审器（如 OCR）输出是候选 finding/claim，须核实后写入记录，见 [ai-code-review.md](ai-code-review.md)。
+1. **机检**：`docs-ready check` 清零 error。`E-PLAN-DOCSREAD`（任务必读为空或指向不存在的文档）、`E-PLAN-NA-CONFLICT`（读了被标 `na` 的阶段）、`E-DOC-PLACEHOLDER` / `E-DOC-THIN`（占位或空壳）都是硬错；`W-TRACE-FR` / `W-TRACE-FP`（追溯断链）由评审复核，`--strict` 时升 error；`docTier=3` 但未启用 `traceability.enabled` 时给 `W-TRACE-OFF` advisory（不阻断，不随 `--strict` 升级）。计划任务必须声明 `docsRead`（字符串数组，路径真实存在；`docTier=3` 时 G11 判空）——派单/任务卡原样带上「先读这些文档再动手」。
+2. **独立评审**：派一个**全新上下文、只读**的实例（有子代理就派，没有就新开只读会话），只给材料：`.agents/docs-state.json`、`docs/README.md`、受影响阶段文件清单、判据（有 `02-spec.md` / `02-impact.md` / `03-plan.json` 就带上），不给实施上下文。判据归位（口径 / 方案 / 终审各判什么、每项只判一次）见 [layers.md §5.7](layers.md)，本文不重复。结论先行（可 / 修复后可 / 不可）+ 需拍板项（只列不私改），结尾单行 `RESULT=approved|changes-requested blocking=<数字>`。实现前评审记录用轻量形状（结论 + 需拍板项 + blocking findings + 机读块，不要求完整 findings 表与轮次表）；终审记录形状不变（Findings 表：severity / `file:line` / 根因 / 处置 / 判别证据）。只有结论「可」且 `blocking=0` 才写 `approved`；「修复后可」= `changes-requested`。分级、轮次与终止见 [layers.md §5](layers.md)。外部评审器（如 OCR）输出是候选 finding/claim，须核实后写入记录，见 [ai-code-review.md](ai-code-review.md)。
 3. **落盘**：当前代理把结论写进 `docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md`（结构照 `doc-pipeline/templates/REVIEW-RECORD.md`），末尾追加机读块，并在 `评审状态.md` 表尾加一行（有该表时 `approve` 会核对 `E-REVIEW-UNINDEXED`；没有则跳过该检查）：
 
    ```markdown
    <!-- docs-review:begin -->
-   {"status":"approved","blocking":0,"scope":"feature","kind":"docs","reviewedAt":"2026-11-28T10:00:00+08:00"}
+   {"status":"approved","blocking":0,"scope":"feature","kind":"pre","reviewedAt":"2026-11-28T10:00:00+08:00"}
    <!-- docs-review:end -->
    ```
 
-   `status` 只有 `approved` / `changes-requested`；`blocking` 必须等于评审员给出的数字。**不许改结论不改文档**——那是伪造收据。
-4. **签发**：`docs-ready approve --review <评审记录>`；`docs-ready status` 为 `READY`（`approved=true`、`stale=false`）才允许开始实现类任务。补文档、调研、评审不受限。
-5. **失效与复审**：口径类文档（需求 / 契约 / 数据模型 / 接口 / 页面口径 / 测试方案）改一次，收据立即失效（机检码 `E-STATE-STALE`），必须重跑机检 + 重审；只改 `变更/` / `开放项.md` / `评审状态.md` / `评审记录/` 与 `docs/02-架构/运行链路/` 不影响收据（默认排除项与状态文件自定义项取并集，旧状态文件无需手改；见 [change-records.md §7](change-records.md)）。复审只复核上轮 blocking + 改动后的联动产物，但要重新通读，发现新 blocking 照写；复审记录另起一篇或同篇追加，机读块 `reviewedAt` 更新。变更评审（`kind=change`）的轮次、终止与升级阀见 [layers.md §5](layers.md)。
+   `status` 只有 `approved` / `changes-requested`；`blocking` 必须等于评审员给出的数字。`kind` 推荐 `pre`（实现前评审）；存量 `docs` 与 `plan` 仍接受（`plan` 已废弃）。**不许改结论不改文档**——那是伪造收据。
+4. **签发**：`docs-ready approve --review <评审记录>`（只接受 `kind ∈ {docs, pre}` 且 `status=approved`、`blocking=0`；`kind=change` / `plan` 不能签发就绪收据）；`docs-ready status` 为 `READY`（`approved=true`、`stale=false`）才允许开始实现类任务。补文档、调研、评审不受限。
+5. **失效与复审**：口径类文档（需求 / 契约 / 数据模型 / 接口 / 页面口径 / 测试方案）改一次，收据立即失效（机检码 `E-STATE-STALE`），必须重跑机检 + 重审；只改 `变更/` / `开放项.md` / `评审状态.md` / `评审记录/` 与 `docs/02-架构/运行链路/` 不影响收据（默认排除项与状态文件自定义项取并集，旧状态文件无需手改；见 [change-records.md §7](change-records.md)）。复审只复核「上轮 findings 处置 + 本次改动 hunk + 判别证据」，不重新通读全量；发现新 blocking 照写。复审记录另起一篇或同篇追加，机读块 `reviewedAt` 更新。变更评审（`kind=change`）按风险分档收敛（普通：最近一轮无新增；高风险信号：连续两轮无新增），轮次、终止与升级阀见 [layers.md §5](layers.md)。
+
+**联动声明与证据指纹**：CR 的 `docs` 字段列本次同批更新的阶段文档（无联动写 `none` + `docsReason`；`affects=spec` 不得 `none`）；`affects=spec` 的 `approved` / `doing` / `done` 挂 `kind=docs|pre` 评审（`E-CR-REVIEW-KIND`）；M/L 的 `doing` / `done` 挂 `kind=plan|pre` 实现前/方案批准评审且 `approved` / `blocking=0`（缺 `W-CR-PLAN-REVIEW`；有记录未通过 `E-CR-PRE-BLOCK`）；CR 与评审记录的 `head` 一致（不一致 `E-CR-REVIEW-HEAD`，单边 `W-CR-HEAD-PARTIAL`，M/L `done` 双方缺失 `W-CR-HEAD-MISSING`）；`type=bug` 的 `doing` / `done` 填 `repro`，`done` 另填 `red` / `green`（`W-CR-REPRO` / `W-CR-REDGREEN`）。以上 warning 在 `--strict` 下升 error；完整码表见 [change-records.md §6](change-records.md)。
 
 ## 6. 脚本对接（工具集未装时按人工清单）
 
@@ -122,14 +122,14 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | `doc/doc-init.mjs <root> --tier 3 --write` | 首次建 T3 树；换机器后补骨架 | 幂等，只补缺；报错先看 `--tier` |
 | `doc/doc-check.mjs <root>` | 每次改文档、每次交付前 | 按 `E-UNINDEXED` / 死链逐条修；补 `docs/README.md` 或索引区块 |
 | `doc/guard-naming.mjs <root>` | 代码产物新增 / 重命名后 | 禁波次 / 工单 / 分期 / 期次 / 优先级编号（P1/P2.5/phase2/第2期/2026-q1）；基线只减不增，新增违规先改文件名再重跑 |
-| `docs-gate.mjs <root> check` | 交付收尾、评审前、维护循环 | G1–G12：体积超限就拆册（documentation.md §3），frontmatter / 07 分层 / ADR / 版本 / 快照 / CR / M/L 评审按提示修 |
+| `docs-gate.mjs <root> check` | 交付收尾、评审前、维护循环 | G1–G12：体积超限就拆册（documentation.md §3），frontmatter / 07 分层 / ADR / 版本 / 快照 / CR 的 `docs` 声明 / `kind=plan|pre` 评审（`E-CR-PRE-BLOCK`）/ `head` 指纹 / bug `repro`·`red`·`green`（`W-CR-*` 默认 warning，`--strict` 升 error）/ M/L 评审按提示修 |
 | `docs-gate.mjs <root> backlog [--topo] [--stale N] [--conflicts]` | 每次决定「下一步做什么」 | 有环先解 `depends`；`--conflicts` 的 spec 重叠先分工再开工 |
 | `spec-check.mjs <root>` | 启用了 `AC-###` 约定的项目，改 AC/测试后 | 未采纳自动跳过；有 error 按 `E-AC-NO-VERIFY` / `E-AC-ORPHAN-REF` / `E-AC-MANUAL-NO-REASON` 修（见 [executable-contracts.md](executable-contracts.md)） |
 | `docs-gate.mjs <root> fix` | 归档轮转后、索引类报错 | 重写 docs/README 与 变更/README 的索引区块、补 manifest 缺项，不动正文 |
 | `docs-gate.mjs <root> --baseline-write` | 接手存量时一次 | 记基线，此后只减不增 |
 | `docs-ready.mjs <root> init --scope <new\|takeover\|feature>` | 声明本轮范围 | 项目形态不符就把阶段改 `na` 并写理由 |
 | `docs-ready.mjs <root> check [--plan <文件>]` | 范围声明后、评审前 | 清零 error；warning 交评审复核 |
-| `docs-ready.mjs <root> approve --review <记录>` | 评审通过后 | 缺机读块 / 未进评审状态表 / 哈希过期都会拒签 |
+| `docs-ready.mjs <root> approve --review <记录>` | 评审通过后 | 缺机读块 / `kind` 非 `docs|pre` / 未进评审状态表 / 哈希过期都会拒签 |
 | `doc-snapshot.mjs <doc> --next vX.Y` | 基线冻结（范围 / 验收 / 契约口径 major 变化） | **先快照再改口径**；快照文件禁手改（G8 会报） |
 
 **没有脚本时**：按 [documentation.md §8.2](documentation.md) 的 16 项人工清单逐项核对 + 一份独立评审记录 + 自写凭据（状态 / 指纹 / 评审引用 / 时间）。少一项都算没做，不许因为「没脚本」跳过。
@@ -156,7 +156,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | 手写进度总表 / 全局波次 | 两人各改一次就撞行，两周后必腐 | 一变更一 CR；跨单元视图一律 `backlog` 派生 |
 | 跳过 ① 直接写接口 | 契约必返工 | 需求 → 架构 → 契约冻结，顺序不可省 |
 | 自写自批 / 改结论不改文档 | 门禁形同关闭 | 独立评审 + 机读块 + 哈希失效 |
-| 用「评审者认可 / LGTM」当终态 | 评审者可以无限「再改改」，收敛不了 | 终态是 blocking 计数 + 连续两轮无新增（layers.md §5） |
+| 用「评审者认可 / LGTM」当终态 | 评审者可以无限「再改改」，收敛不了 | 终态是 blocking 计数 + 无新增（高风险连续两轮，layers.md §5） |
 | 把 blocking 降成 medium/low 来收敛 | 数字好看，缺陷留着 | 六条 blocking 判据是实质性的；降级写理由 |
 | 缺层不显式 | 以为有人管，实际没人承担 | 在 CR/ADR/AGENTS 写明由谁兼；门禁按缺失处理 |
 | 索引不同步 | `E-UNINDEXED`、检索失效 | 三处索引同步写进收尾清单 |

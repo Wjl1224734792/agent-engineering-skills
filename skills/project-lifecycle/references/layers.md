@@ -15,7 +15,7 @@
 | 规划 | M/L 开工前 | 影响面、依赖顺序、文件所有权 | 影响面清单、DAG、所有权声明 |
 | 执行 | `doing` | 最小 diff + 红先测试 | 代码 / 文档 + 红绿证据 |
 | 测试 | 声称 `done` 前 | AC 逐条判定 + 复跑门禁 | AC 证据、exit code、flaky 说明 |
-| 审查 | `approved` 前（spec）/ `done` 前（M/L） | 分级 findings、轮次、blocking 判定 | 评审记录 |
+| 审查 | `approved` 前（spec）/ 进 `doing` 前与 `done` 前（M/L） | 分级 findings、轮次、blocking 判定 | 评审记录 |
 | 治理 | 状态 / 收据 / 升级 / 裁决 | 收据、状态、裁决记录、归档 | `docs-state`、`评审状态`、ADR |
 | 交付（可选） | 发布 / 部署 | 版本、迁移、回滚、发布后验证 | CHANGELOG、迁移说明、回滚步骤 |
 | 维护（可选） | 线上事件 / 周期维护 / 债务 | 维护报告、债务登记、漂移修复 | 维护报告、债务台账 |
@@ -64,7 +64,7 @@
 - **产出**：影响面清单、任务 DAG、文件所有权、`docsRead` 必读清单。
 - **交接物**：任务单 + 所有权 + 必读清单 → 执行层。
 - **禁止**：不越界改代码；不写跨变更的进度总表 / 全局波次。
-- **门禁**：G11（`03-plan.json` 的 `docsRead`）；`backlog --topo` / `--conflicts`。
+- **门禁**：G11（`03-plan.json` 的 `docsRead`）；M/L 需 `kind=plan|pre` 的实现前/方案批准评审且 `approved` / `blocking=0`（缺则 `W-CR-PLAN-REVIEW`，`--strict` 升 error；有记录但未通过 `E-CR-PRE-BLOCK`）；`backlog --topo` / `--conflicts`。
 
 ### 2.4 执行
 
@@ -86,12 +86,12 @@
 
 ### 2.6 审查
 
-- **激活**：`affects=spec` 进 `approved` 前；M/L 变更 `done` 前。
+- **激活**：`affects=spec` 进 `approved` 前；M/L 变更进 `doing` 前与 `done` 前。实现前评审（`kind=pre`，兼容拆分为 `docs` + `plan`）覆盖口径与方案；终审（`kind=change`）覆盖实现。
 - **必读**：本文 §5、[REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)、[ai-code-review.md](ai-code-review.md)（可选外部评审器接线）、CR 的 AC / `spec` 指针与测试证据。
-- **产出**：分级 findings、轮次表、`blocking` 计数、评审记录。
+- **产出**：实现前评审记录（结论 + 需拍板项 + blocking findings + 机读块）、终审评审记录（完整 findings 表 + 轮次表 + 机读块）、`blocking` 计数。
 - **交接物**：评审记录 + 未决 blocking → 执行层（修）或治理层（升级 / 裁决）。
-- **禁止**：不改代码；不与执行者同上下文；不用「评审者认可 / LGTM」当终态；不把外部评审器输出直接当裁决或自动批量套用。
-- **门禁**：G12（`kind`、`approved`、`blocking=0`）；**机检只查结构，不查轮次真实性**。
+- **禁止**：不改代码；不与执行者同上下文；不用「评审者认可 / LGTM」当终态；不把外部评审器输出直接当裁决或自动批量套用；不在两类评审中重复判同一判据（归位见 §5.7）。
+- **门禁**：G12（`kind`、`approved`、`blocking=0`）；`docs-ready approve`（只接受 `kind=docs|pre`）；**机检只查结构，不查轮次真实性**。
 
 ### 2.7 治理
 
@@ -138,6 +138,7 @@
 - **缺层要显式**：某个义务没人承担时，门禁报「未承担」，不得默认通过；要在 CR / ADR 或项目 `AGENTS.md` 写明由谁兼。
 - **SOP / harness 只做编排**：谁、何时、串行 / 并行、几个评审者由你定；规则正文仍在本文与各 reference，不复制进 SOP。
 - **外部可加严，不可放宽**：更多评审者、更严 blocking 集、更高轮次都可以；放宽「blocking 清零 + 判别证据」必须 ADR。三种分叉信号视为违约：第二套 severity 且无映射；「评审者认可 / LGTM」当终态；允许 blocking 未清零就 `done`。
+- **宿主形态**：单代理 / 主代理 + 子代理 / 平台 LOOP / 平台聊天式主控的义务绑定、节点契约与缺省声明见 [host-adapters.md](host-adapters.md)。
 
 ## 5. 评审规范（审查层展开）
 
@@ -168,10 +169,11 @@ canonical 只有 **blocking / non-blocking** 两档；四标签固定映射：
 
 ### 5.3 轮次与终止
 
-- **首轮即 R1。** 终止 = 未决 blocking=0，且**最近连续两轮（含首轮）均无新增 blocking**。干净变更需要 2 次评审；修过东西的变更 3 次起。
+- **首轮即 R1。** 收口 = 未决 blocking=0，且**最近一轮无新增 blocking**。命中任一**高风险信号**时仍要求**最近连续两轮（含首轮）均无新增 blocking**：数据迁移 / 权限 / 资金 / 不可逆操作；跨 2+ 模块契约变更；本轮 finding ≥ 5；`affects=spec` 且 `size=L`。高风险信号由评审者人工判档，机检不拦（可机检的 `affects=spec` + `size=L` 目前也不参与判定）。
 - **新增 critical / high → 连续计数归零**；新增 non-blocking 不归零。
 - **non-blocking 当场记账**：每条落 `开放项.md` 或 S 级 CR，带 id 与触发条件。下一轮重提同一 id 不算新增；同一 non-blocking 在 3 个 CR 重复出现 → 升 blocking（系统性缺陷）。
 - **「新」按 id + 根因判定**，不按「类别」判定；不建类别表，避免「这算不算同类」成为第二套规范。
+- **补偿条件（始终生效）**：每条 blocking 必须配判别测试与判别证据；返工后复审必须复核改动 hunk；连续 3 轮新增 blocking 走 §5.4 升级阀。
 
 ### 5.4 升级阀
 
@@ -185,21 +187,32 @@ canonical 只有 **blocking / non-blocking** 两档；四标签固定映射：
 
 **外部评审器（如 Open Code Review / `ocr`）**：其输出是 claim，不是评审者本身，必须逐条核实后再分级与落记录；native 模式（独立进程/独立模型）可作为独立评审证据来源，delegation 模式用宿主模型时只有全新独立上下文才算独立（同上下文只是自查）。细则见 [ai-code-review.md](ai-code-review.md)。
 
+**复审范围（收窄）**：复审只复核「上轮 findings 处置 + 本次改动 hunk + 判别证据」，不重新通读全量；发现新 blocking 照写。初轮评审仍按适用判据读相关产物。
+
 ### 5.6 记录形状
 
-评审记录按 [REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)：结论先行 → Findings 表 → 需拍板项 → 轮次表 → 关键数字清点 → 遗留开放项 → 机读块。
+评审记录按 [REVIEW-RECORD.md](doc-pipeline/templates/REVIEW-RECORD.md)：实现前评审用轻量形状（结论 → 需拍板项 → blocking findings → 机读块，不要求完整 findings 表与轮次表）；终审用完整形状（结论先行 → Findings 表 → 需拍板项 → 轮次表 → 关键数字清点 → 遗留开放项 → 机读块）。
 
 机读块：
 
 ```markdown
 <!-- docs-review:begin -->
-{"status":"approved","blocking":0,"scope":"feature","kind":"change","reviewedAt":"2026-11-28T10:00:00+08:00"}
+{"status":"approved","blocking":0,"scope":"feature","kind":"change","head":"<提交 sha>","reviewedAt":"2026-11-28T10:00:00+08:00"}
 <!-- docs-review:end -->
 ```
 
-- `kind: docs` = 文档就绪评审（跨文档，用于 `docs-ready approve`）；`kind: change` = 本次变更评审（代码 / 实现）。
+- `kind: docs` = 文档就绪评审（跨文档，口径部分）；`kind: pre` = 实现前评审（口径可否冻结 + 方案可否批准，推荐，兼容拆分）；`kind: change` = 终审（代码 / 实现，M/L 的 `done` 必须）；`kind: plan` = 方案批准评审（M/L 的 `doing` / `done` 需 `plan` | `pre` 之一，`plan` 已废弃但仍接受）。
+- `docs-ready approve` 只接受 `kind ∈ {docs, pre}` 且 `status=approved`、`blocking=0`；`kind=change` / `plan` 不能签发就绪收据。
+- `head` = 该次评审覆盖的提交 sha（与 CR 的 `head` 做字符串比对，脚本不调用 git；不一致 `E-CR-REVIEW-HEAD`，单边缺失 `W-CR-HEAD-PARTIAL`，M/L `done` 双方缺失 `W-CR-HEAD-MISSING`）。
 - `blocking` 必须等于未决 critical + high 的数量；`status` 只有 `approved` / `changes-requested`。
-- 轮次表与 findings 表是审计对象；G12 只查机读块与记录存在，不查轮次真实性。
+- 轮次表与 findings 表是审计对象（实现前评审用轻量形状，见 §5.7）；G12 只查机读块与记录存在、`head` 指纹与 `kind` 结构，不查轮次真实性。
+
+### 5.7 判据归位（每项只判一次）
+
+- **口径部分**（实现前评审 `kind=docs|pre`）：① 阶段产物齐不齐（空壳 / 占位已由机检 `E-DOC-PLACEHOLDER` / `E-DOC-THIN` 拦，评审不重复看）；② 跨文档数字与口径一致；③ FR↔FP 追溯无孤儿；④ **AC 可测且覆盖 FR（唯一一次判 AC 可测性）**；⑤ 契约与 schema 一致；⑥ 页面布局逐页可落地（有 UI 时）；⑦ 黄金集期望写死数字边界；⑧ `na` 理由站得住；⑨ 受影响核心场景运行链路同批更新（失败分支有测试或显式未验证、锚点文件真实存在）。
+- **方案部分**（实现前评审 `kind=plan|pre`）：切片独立可验收、文件所有权无隐性共享、契约影响面、风险与回滚；门禁声明与 `backlog --conflicts` 冲突预警交给机检，评审不重复判。
+- **终审**（`kind=change`）：只判实现是否满足**已冻结**的 AC、是否破坏已冻结契约、判别证据是否齐全、blocking 计数；**不再重判 AC 可测性**。
+- **记录形状**：实现前评审记录 = 结论（口径可否冻结 / 方案可否批准，各一句）+ 需拍板项 + blocking findings + 机读块；不要求完整 findings 表与轮次表。终审记录形状不变。
 
 ## 6. 接线与边界
 
@@ -208,7 +221,7 @@ canonical 只有 **blocking / non-blocking** 两档；四标签固定映射：
 ```text
 ## 变更评审
 - 多角色 / 多代理协作按 project-lifecycle 技能的 references/layers.md 执行。
-- M/L 变更 done 前必须有独立评审记录：blocking=0，且最近连续两轮无新增 blocking。
+- M/L 变更 done 前必须有独立评审记录：blocking=0，且最近一轮无新增 blocking（高风险信号连续两轮，见 layers.md §5.3）。
 - 审查者不得与执行者同上下文；收尾跑 docs-gate check。
 ```
 
@@ -222,7 +235,7 @@ canonical 只有 **blocking / non-blocking** 两档；四标签固定映射：
 
 ## 7. 反模式
 
-- 用「评审者认可 / LGTM」当终态 → 不可判定，必然无限改；终态是 blocking 计数与两轮干净。
+- 用「评审者认可 / LGTM」当终态 → 不可判定，必然无限改；终态是 blocking 计数与无新增（高风险连续两轮）。
 - 把 blocking 降成 medium / low 来收敛 → 降级必须写理由，且判据是实质性的。
 - 自查冒充复审轮次 / 自己写自己的评审记录 → 独立性是定义性的，不是流程选项。
 - non-blocking 不记账 → 下一轮「新发现」重复计轮，永远收敛不了。

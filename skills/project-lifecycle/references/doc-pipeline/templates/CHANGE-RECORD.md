@@ -19,9 +19,19 @@ updated: YYYY-MM-DD
 # batch: <PRD 批次号>
 # depends: CR-YYYYMMDD-<slug>, CR-YYYYMMDD-<slug>
 # spec: docs/03-契约/API.md#POST-/orders, docs/06-测试/黄金集.md#GT-12
-# review: <逗号分隔的评审记录路径>  # affects=spec 至少一条 kind=docs；M/L 的 done 至少一条 kind=change，且全部 approved/blocking=0
+# docs: docs/03-契约/API.md#POST-/orders, docs/06-测试/黄金集.md  # 本次同批更新的阶段文档；无联动写 none
+# docsReason: <docs: none 时的一行理由>
+# head: <提交 sha（git rev-parse HEAD）>  # 与评审记录 head 一致（脚本只做字符串比对，不调用 git）
+# review: <逗号分隔的评审记录路径>  # affects=spec 至少一条 kind=docs|pre；M/L 的 doing/done 至少一条 kind=plan|pre 且 approved/blocking=0（未通过 E-CR-PRE-BLOCK）；M/L 的 done 至少一条 kind=change，且全部 approved/blocking=0
 # blocked_by: OP-NN | CR-YYYYMMDD-<slug> | <外部依赖>
 # tracker: "#123"
+# repro: <复现命令或测试名>      # 仅 type: bug（doing/done 必填）
+# red: <修复前必须失败的命令>    # 仅 type: bug（done 必填）
+# green: <修复后必须通过的命令>  # 仅 type: bug（done 必填）
+# 例（type: bug）：
+# repro: node --test tests/parser.test.mjs
+# red: node --test tests/parser.test.mjs    # 修复前必须失败
+# green: node --test tests/parser.test.mjs  # 修复后必须通过
 ---
 ```
 
