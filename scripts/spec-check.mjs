@@ -7,7 +7,7 @@
  *   node scripts/spec-check.mjs --help
  *
  * 约定（opt-in，未采用不报错）：
- *   - 文档（docs/**\/*.md，跳过 history/ 与 archive/）里的验收标准用稳定编号 AC-###；
+ *   - 文档（docs/**\/*.md，跳过 history/、archive/ 与 历史/ 归档目录）里的验收标准用稳定编号 AC-###；
  *     不可自动化的条目在该行标 [manual] 并写理由（[manual] 后必须有文字）。
  *   - 测试/检查文件（docs/ 之外的文本文件）用 `@ac AC-###` 标记引用，可写多行注释。
  *   - 未发现任何 AC-### → 视为未采纳该约定，跳过并 exit 0。
@@ -68,7 +68,7 @@ function walk(dir, root, acc, { skipDocs = false } = {}) {
     if (e.isDirectory()) {
       if (SKIP_DIRS.has(e.name)) continue;
       if (skipDocs && e.name === 'docs' && resolve(full) === resolve(root, 'docs')) continue;
-      if (e.name === 'history' || e.name === 'archive') continue;
+      if (e.name === 'history' || e.name === 'archive' || e.name === '历史') continue;
       walk(full, root, acc, { skipDocs });
     } else if (e.isFile()) {
       acc.push(full);

@@ -1,6 +1,6 @@
 {
   "name": "agent-engineering-skills",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "type": "module",
   "description": "Harness-agnostic engineering skills for AI agents: project lifecycle, systematic debugging, TDD, verification, and optional Open Code Review skills. Zero-dependency drop-in installer plus documentation gates.",
   "keywords": [

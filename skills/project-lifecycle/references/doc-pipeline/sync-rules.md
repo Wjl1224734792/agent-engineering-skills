@@ -1,6 +1,6 @@
 # 联动规则与维护细则（改 A 必同改 B）
 
-> 路径基准：业务文档在 `docs/`，约束与规范条款在根/子目录 `AGENTS.md`，规范正文在 `.agents/rules/`，工作流细则在 `.agents/skills/`，视觉在 `.agents/designs/`。
+> 路径基准：业务口径在 `docs/`（改什么先读什么）；规范在根/子目录 `AGENTS.md`（全局规范 + 索引 + repo wiki 入口 + 命令矩阵）+ `.agents/rules/`（编码与开发规范正文）+ `.agents/designs/DESIGN.md`（视觉与设计规范，含 `theme/`）；工作流细则在 `.agents/skills/`；历史文档在归档目录（`docs/历史/`、各域 `history/`、`**/archive/`，只读追溯）。
 
 ## 一、联动表（同一批变更 完成）
 
@@ -14,7 +14,8 @@
 | 跨层调用 / 事件 / 状态 / 事务边界 | 受影响场景的 `docs/02-架构/运行链路/*.md` + 模块 `AGENTS.md` 功能表指针 | 锚点文件存在；失败分支有测试或显式未验证 |
 | 页面 IA / 路由 / 布局 / 组件 / 详设 | `docs/05-页面/`（页面设计路由表 + 布局稿 + 详设分册对应页与组件清单） | 路由数 ↔ 布局矩阵行数 ↔ 详设页数一致（无孤儿路由）；每页布局可判定 |
 | 页面布局 / 栅格 / 断点 / 滚动与吸底归属 | `docs/05-页面/` 布局稿（或详设 §3）+ 对应详设 + 前端实现 + 浏览器实看证据；动壳/滚动同改 DESIGN.md 布局框架节 | 每页区域/断点/四态可判定；唯一滚动容器；截图或实看证据 |
-| 页面视觉（色值/token/主题） | `.agents/designs/`（DESIGN.md 或主题参考；稿与代码同源） | 视觉走查 |
+| 页面视觉（色值/token/主题） | `.agents/designs/DESIGN.md` 或 `.agents/designs/theme/DESIGN.md` + `theme/` 参考稿（与 rules 同属规范层；稿与代码同源） | 视觉走查 |
+| 整批过时文档 / 旧技术栈文档 | 移进归档目录 `docs/历史/`（或对应 `archive/`）+ 更新其 README；同步现行 `docs/README.md` 与根 AGENTS 索引移除旧引用 | 归档目录不进现行索引与实现必读；实现任务禁读 |
 | 日志字段 / 关联 ID（trace）头与贯穿链 / 告警三要素 | 可观测性工程化文档 + API 契约（若关联 ID 是契约字段）+ 对应层级规范条款（+ 审计/事件表列若作关联键） | 日志样例对照字段字典；告警有接收人与动作 |
 | 技术选型（模型/库/队列/协议/鉴权） | **先**新建 `docs/07-治理/ADR-000X` 再改代码 | ADR 状态：提议→接受→已落地 |
 | 完成代码功能或修复 | 对应 `docs/07-治理/变更/CR-*.md` 置 done + 验证证据 + CHANGELOG 行 | 索引由 `docs-gate fix` 重建 |
@@ -52,8 +53,9 @@
 ## 三、冲突处理与可靠性排序
 
 ```
-本地门禁拦截 > pre-commit hook > lint/tsc > 根 AGENTS.md 红线 > 子目录 AGENTS.md > .agents/rules/ 规范 > README 正文 > docs/README 散文
+本地门禁拦截 > pre-commit hook > lint/tsc > 根 AGENTS.md 红线 > 子目录 AGENTS.md > .agents/rules/ 编码规范 / .agents/designs/DESIGN.md 视觉规范 > README 正文 > docs/README 散文
 ```
+归档目录（`docs/历史/`、`history/`、`archive/`）不参与现行口径排序：只读追溯，冲突时以现版为准。
 
 - 文档与代码不一致：**以代码为准回填文档**（安全红线/领域硬口径被破坏除外——停下讨论）。
 - 需拍板分歧（选型/归属/口径/金额）：列进评审记录等用户拍板，**AI 不私改**。
@@ -69,6 +71,7 @@
 5. 更新文档互引路径（「资料来源」清单等）
 6. 全局替换旧路径引用（含 .agents/rules/、.agents/skills/ 内的引用）
 7. 检查本地门禁/docs-guard 脚本硬编码路径（若有）
+8. 过时/旧体系文档归档进 docs/历史/（或对应 archive/）并补归档 README；不删不混进现行树
 ```
 
 ## 五、临时文件规范

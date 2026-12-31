@@ -310,7 +310,7 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
       add('error', 'G2', `frontmatter version 非法：${data.version}（应形如 v2.1 / 2.1 / 2.1.3）`, { file: f.rel, line: 1 });
     }
     if (data.status === 'archived' && !isArchivedLocation(f.rel)) {
-      add('error', 'G2', 'frontmatter status: archived 的文件必须位于 history/ 或 archive/ 下', { file: f.rel, line: 1 });
+      add('error', 'G2', 'frontmatter status: archived 的文件必须位于 history/、archive/ 或 历史/ 下', { file: f.rel, line: 1 });
     }
     if (data['superseded-by'] !== undefined) {
       const target = String(data['superseded-by']).replace(/^[<`"']+|[>`"']+$/g, '').trim();
@@ -1092,6 +1092,7 @@ function sampleList(items) {
 function isRecordPath(rel) {
   if (/(^|\/)history\//.test(rel)) return true;
   if (/(^|\/)archive\//.test(rel)) return true;
+  if (/(^|\/)历史\//.test(rel)) return true;
   if (rel.startsWith(`${GOV_DIR}/adr/`)) return true;
   if (rel.startsWith(`${GOV_DIR}/评审记录/`)) return true;
   if (rel.startsWith(`${GOV_DIR}/变更/`)) return true;
@@ -1441,7 +1442,7 @@ function countLines(text) {
 }
 
 function isArchivedLocation(rel) {
-  return /(^|\/)history\//.test(rel) || /(^|\/)archive\//.test(rel);
+  return /(^|\/)history\//.test(rel) || /(^|\/)archive\//.test(rel) || /(^|\/)历史\//.test(rel);
 }
 
 function today() {

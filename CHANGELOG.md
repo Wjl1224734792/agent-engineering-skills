@@ -2,6 +2,51 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.10.0] - 2026-12-31
+
+**位置边界口径补全：规范层 / 业务口径 / 归档。** 在 `project-lifecycle` 技能里把「谁管什么、不写什么」写成单一来源：根 `AGENTS.md` 管全局规范 + 索引 + repo wiki 入口 + 命令矩阵，`.agents/rules/` 管编码与开发规范正文，`.agents/designs/DESIGN.md`（含 `theme/`）是视觉与设计规范（与 rules 同属规范层），`docs/` 是业务口径「改什么先读什么」，历史文档统一进归档目录（`docs/历史/`、各域 `history/`、`**/archive/`）；门禁脚本同步把 `历史/` 识别为归档区（只读、不进现行索引与文档哈希）。
+
+### Added
+
+- **位置边界表**（`skills/project-lifecycle/references/doc-pipeline/README.md`「管辖范围」）：逐位置列「身份 / 管什么 / 不写什么」，并总结四句话边界（规范 / 业务口径 / 历史 / 流程与工件）；同步到 `repo-wiki.md`（分层图、根 AGENTS 骨架、规范分工表、自检）、`docs-seven-phase.md`（T0/T3 判据、§2 边界与历史归档、建树步骤与反模式）、`doc-pipeline/agents-files.md`（渐进披露图、落位决策树、根 AGENTS 骨架、维护表）、`documentation.md`（顶部边界、读契约 R1、读长文协议、§5.4 归档轮转、自检 17、反模式）、`doc-pipeline/sync-rules.md`（路径基准、联动表、可靠性排序、迁移 SOP）、`doc-pipeline/frontend-standards.md`（DESIGN 备选路径与规范层归属）、`SKILL.md` §9 速查。
+- **模板同步**：`templates/DESIGN.md` 标题与说明改为 `.agents/designs/DESIGN.md` 或 `.agents/designs/theme/DESIGN.md`，明确与 `.agents/rules/` 同属规范层；`templates/README.md` 落位速查补 DESIGN 路径与历史归档行。
+- **`历史/` 归档目录支持**（`scripts/lib/docs-state.mjs`、`scripts/docs-gate.mjs`、`scripts/doc/doc-check.mjs`、`scripts/spec-check.mjs`、`skills/project-lifecycle/scripts/docs-check.mjs`）：`历史/` 与 `history/`、`archive/` 同等视为归档区——不算活文档预算（G1）、允许 `status: archived`（G2）、不进现行索引 / 不报 `E-UNINDEXED`（G5 / doc-check）、跳过归档死链、不进文档口径哈希（`docs-ready` 收据不因改历史文档失效）、递归阶段扫描跳过、AC 追溯不扫描（`spec-check`）。
+- **测试**：`tests/docs-gate.test.mjs`、`tests/doc-check.test.mjs`、`tests/docs-ready.test.mjs`、`tests/spec-check.test.mjs`、`skills/project-lifecycle/scripts/tests/docs-check.test.mjs` 各补 `docs/历史/` 正例（含阶段内 `历史/` 跳过、归档文件改后收据不失效）；`doc-check` 另补既有 `history/`、`archive/` 归档豁免正例。
+
+### Changed
+
+- 版本与索引：`package.json` 3.9.0 → 3.10.0；`SKILL.md` §16 技能版本 1.12.0 → 1.13.0、`references/skill-changelog.md` 追加 1.13.0；`CHANGELOG.md` 新增本 3.10.0 节；`ROADMAP.md` v1.2 → v1.3（更新日期 2026-12-31），P3 依据列补 3.10.0，并注明本批为 P3 内维护批次（不新增 FR/FP）。
+
+### Compatibility
+
+- 新增位置边界说明与 `历史/` 归档目录识别；`历史/` 是新增可选的归档目录名，不要求存量项目迁移。
+- 归档区豁免（跳过归档死链与 `E-UNINDEXED`）同时覆盖既有 `history/`、`archive/` 目录：只减不增——只跳过不可修改的归档内容，现行文档检查不变；`doc-check` 已补正例钉住。
+- 不新增 npm 依赖、不改投放集、不改 `DROPIN_SKILLS`；门禁对**现行文档**的判定不变（归档区只读豁免覆盖既有 `history/`、`archive/`，见上条）。
+
+### 回退
+
+- `git revert v3.10.0`（文档边界说明、`历史/` 归档识别与对应测试一并回退；3.9.0 及以前不受影响）。
+
+### 评审
+
+- R1（2026-12-31，独立只读评审，不同上下文；范围＝v3.10.0 全量 diff + 判别性 / 新旧脚本行为对照）：`changes-requested`，blocking=1。
+  - blocking（high，F1）：`scripts/spec-check.mjs` 未跳过 `历史/`，归档文档里的 `AC-###` 被当现行验收标准报 `E-AC-NO-VERIFY`（归档只读、不可修）→ 已把 `历史` 加入 walk 跳过集并同步头部注释，`tests/spec-check.test.mjs` 扩展归档正例（含 `docs/历史/` 与阶段内 `历史/`）。
+  - non-blocking（medium，F2）：`doc-check` 归档死链与 `E-UNINDEXED` 豁免同步覆盖既有 `history/`、`archive/`，与 CHANGELOG 原「行为不变」表述不符且无测试 → 采纳保留扩展并改写兼容声明，`tests/doc-check.test.mjs` 与技能 `docs-check` 用例补既有归档正例。
+  - non-blocking（medium，F3）：`docs-seven-phase.md` 仍写「16 项人工清单」，与新增第 17 项失配 → 改 17 项。
+  - non-blocking（medium，F4）：本批未进需求链且 CHANGELOG 缺评审节 → 拍板为 P3 内维护批次（不新增 FR/FP），`ROADMAP.md` P3 依据列补 3.10.0 + 阶段说明记一行。
+  - non-blocking（low，F5）：`agents-files.md`「历史」一词两义（旧版本记录 vs 历史文档）→ 改述为「旧版本记录进 `变更/` 与评审记录；历史文档进归档目录」。
+  - non-blocking（low，F6）：`frontend-standards.md` 未跟随新口径补 `theme/DESIGN.md` 备选路径与规范层归属 → 已补。
+  - 判别证据：4 条新 / 扩用例（doc-check / docs-gate / docs-ready / 技能 docs-check）在 HEAD 脚本副本上转红；`spec-check` 归档 AC 修复前报 `E-AC-NO-VERIFY` exit 1、修复后 skipped exit 0 且现行 AC 仍报错。
+- R2（2026-12-31，独立只读评审，不同上下文；范围＝R1 findings 处置 + 本轮 hunk + 判别证据）：`approved`，blocking=0，连续无新增 blocking 计数 = 1。
+  - F1–F6 全部复核到位；F1 闭环后 5 个门禁（docs-state / docs-gate / doc-check / spec-check / 技能 docs-check）对 `历史/` 归档区口径一致。
+  - 本轮新增 non-blocking（low）：CHANGELOG 同节「归档豁免扩展」与「门禁规则语义不变」措辞并存 → 已改为「现行文档判定不变」；`ROADMAP.md` 头部版本 / 日期未随内容 bump → 已 bump 为 v1.3 / 2026-12-31。
+  - 判别证据：R2 新增 / 扩展用例（`spec-check` 扩展归档用例、`doc-check` 既有 `history/`·`archive/` 豁免用例、技能 `docs-check` 历史死链用例）在 HEAD 脚本副本上均转红；`spec-check` 现行 AC 仍报 `E-AC-NO-VERIFY`。
+  - 门禁：`node --test tests/` 121 pass / 0 fail；技能脚本 28 pass / 0 fail；`wiki-check` / `docs-check` 各 0 error 0 warning；投放演练 100 文件一致。
+- R3（2026-12-31，独立只读评审，不同上下文；范围＝NR1/NR2 处置 + `CHANGELOG.md`/`ROADMAP.md` hunk + 判别证据）：`approved`，blocking=0，连续无新增 blocking 计数 = 2 —— **达到高风险信号的收口条件**（未决 blocking=0 且最近连续两轮无新增）。
+  - NR1 / NR2 处置复核到位；逐文件 numstat 比对：仅 `CHANGELOG.md` 与 `ROADMAP.md` 变化，其余 22 个文件与 R2 逐字一致（零行为改动）。
+  - 门禁：`node --test tests/` 121 pass / 0 fail；技能脚本 28 pass / 0 fail；`wiki-check` / `docs-check` 各 0 error 0 warning；`spec-check` skipped（opt-in）；`guard-naming` 通过；投放演练 100 文件一致。
+  - 本轮新增 non-blocking（low，NR3）：评审节把 R1 的 F5/F6 合并为一条致条数对账少 1、R2 未记判别证据 → 已在提交前按条拆分并补上 R2 判别证据行。
+
 ## [3.9.0] - 2026-12-22
 
 **批次 B：阶段文档与接入清单。** 把 P3 阶段状态与 PRD/FRD 补齐，补 `W-TRACE-OFF` 追溯未启用可见性与 `doc-init` 启用提示，统一团队/平台 `--strict` 接入说明，并修正 R2 记录的三条 low 措辞。

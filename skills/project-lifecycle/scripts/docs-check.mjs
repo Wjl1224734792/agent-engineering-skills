@@ -70,12 +70,12 @@ function doCheck() {
     const r = rel(root, f);
     const text = readText(f);
     const fm = parseFrontmatter(text);
-    const inHistory = /(^|\/)(history|archive)\//.test(r);
+    const inHistory = /(^|\/)(history|archive|历史)\//.test(r);
     const inChangeArchive = /(^|\/)变更\/archive\//.test(r);
     const isStaleReviewIndex = /(^|\/)07-治理\/评审记录\/README\.md$/.test(r);
 
-    // 死链（归档 CR 正文只追加、不可改，跳过死链扫描；已停建的评审记录索引不再维护旧链接）
-    if (!inChangeArchive && !isStaleReviewIndex) {
+    // 死链（归档区只读不可改，跳过死链扫描；已停建的评审记录索引不再维护旧链接）
+    if (!inHistory && !inChangeArchive && !isStaleReviewIndex) {
       for (const l of extractLinks(text)) {
         const target = join(dirname(f), l.target);
         if (!existsSync(target)) {
@@ -103,7 +103,7 @@ function doCheck() {
       if (d.read && !READ_ENUM.has(d.read)) err(`frontmatter read 非法值「${d.read}」（always/dir/task/on-demand）`, r, 1);
       if (d.read === 'dir' && !d.scope) err('read: dir 必须带 scope（生效目录）', r, 1);
       if (d.status && !['active', 'archived'].includes(d.status)) err(`status 非法值「${d.status}」`, r, 1);
-      if (d.status === 'archived' && !inHistory) err('status: archived 必须在 history/ 或 archive/ 区', r, 1);
+      if (d.status === 'archived' && !inHistory) err('status: archived 必须在 history/、archive/ 或 历史/ 区', r, 1);
       if (d.version && !VERSION_RE.test(d.version)) err(`version 形状非法「${d.version}」（vX.Y 或 X.Y）`, r, 1);
       if (d['superseded-by']) {
         const t = join(dirname(f), d['superseded-by']);
@@ -144,7 +144,7 @@ function doCheck() {
   // 孤儿页（docs/ 下无入链、非索引/非历史）
   for (const [r, count] of inbound) {
     if (!r.startsWith('docs/') || count > 0) continue;
-    if (/(^|\/)(README|INDEX)\.md$/i.test(r) || /(^|\/)(history|archive)\//.test(r)) continue;
+    if (/(^|\/)(README|INDEX)\.md$/i.test(r) || /(^|\/)(history|archive|历史)\//.test(r)) continue;
     warn('孤儿页：无任何入链（收缩候选，见 documentation.md §3.5）', r);
   }
 
@@ -177,7 +177,7 @@ function buildIndexBlock() {
   const rows = walk(docsDir)
     .filter((f) => /\.md$/i.test(f))
     .map((f) => rel(docsDir, f))
-    .filter((r) => r !== 'README.md' && !/(^|\/)(history|archive)\//.test(r) && !/(^|\/)变更\//.test(r))
+    .filter((r) => r !== 'README.md' && !/(^|\/)(history|archive|历史)\//.test(r) && !/(^|\/)变更\//.test(r))
     .sort()
     .map((r) => `- [${r}](${r})`);
   return [INDEX_BEGIN, ...rows, INDEX_END].join('\n');

@@ -72,3 +72,28 @@ test('doc-check skips dead links inside archived change records', (t) => {
   const res = run(CHECK, [root]);
   assert.equal(res.code, 0, `归档 CR 正文只追加，不应因死链报错：${res.out}`);
 });
+
+test('doc-check ignores docs/历史/ archive: dead links skipped and not required in the current index', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, 'AGENTS.md', '# AGENTS\n\n文档地图见 docs/README.md。\n');
+  for (const name of T1) write(root, `docs/project/${name}.md`, `# ${name}\n\n摘要见正文。\n`);
+  assert.equal(run(GATE, [root, 'init']).code, 0);
+  write(root, 'docs/历史/README.md', '# 历史文档归档（只读追溯）\n\n旧技术栈文档，不作现行依据。\n');
+  write(root, 'docs/历史/旧接口.md', '# 旧接口\n\n[已删文档](../03-契约/已删.md)\n');
+  write(root, 'docs/01-需求/历史/PRD-old.md', '# 旧版\n\n[已删](../已删.md)\n');
+  const res = run(CHECK, [root]);
+  assert.equal(res.code, 0, `归档目录不应触发死链或 E-UNINDEXED：${res.out}`);
+});
+
+test('doc-check skips dead links and index checks for existing history/ and archive/ dirs too', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, 'AGENTS.md', '# AGENTS\n\n文档地图见 docs/README.md。\n');
+  for (const name of T1) write(root, `docs/project/${name}.md`, `# ${name}\n\n摘要见正文。\n`);
+  assert.equal(run(GATE, [root, 'init']).code, 0);
+  write(root, 'docs/03-契约/history/old-snapshot.md', '# 旧快照\n\n[已删](../已删.md)\n');
+  write(root, 'docs/07-治理/评审记录/archive/2026Q3/评审记录-20260701-旧基线.md', '# 旧评审\n\n[已删](../../../../03-契约/已删.md)\n');
+  const res = run(CHECK, [root]);
+  assert.equal(res.code, 0, `既有 history/ 与 archive/ 归档区也不应触发死链或 E-UNINDEXED：${res.out}`);
+});

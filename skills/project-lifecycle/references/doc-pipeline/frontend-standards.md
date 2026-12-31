@@ -13,7 +13,7 @@
 |---|---|---|
 | 前端红线（≤5 条，每条 ≤1 行） | `frontend/AGENTS.md`（或项目实际前端目录名）红线段 | 含「影响用户所见的改动必须实看（MCP 优先）」这条 |
 | 前端规范正文 | `.agents/rules/frontend.md`（骨架见 `templates/FRONTEND-RULES.md`） | 每代码层级 1 份，frontmatter 声明 `globs: frontend/**` |
-| 视觉 token / 主题 / 布局框架唯一权威 | `.agents/designs/DESIGN.md` | **不复制进 rules**——rules 只写「怎么用」，色值一律去 DESIGN.md 查 |
+| 视觉 token / 主题 / 布局框架唯一权威 | `.agents/designs/DESIGN.md`（或 `.agents/designs/theme/DESIGN.md`） | **与 rules 同属规范层**，**不复制进 rules**——rules 只写「怎么用」，色值一律去 DESIGN.md 查 |
 | 页面 / 路由 / 组件事实 | `docs/05-页面/`（页面设计路由表 + 详设分册） | 代码里的路由表与文档是双向可核对的 |
 | 接口字段 / 错误码 | `docs/03-契约/` | 前端类型定义从契约生成或手工对齐，不自行发明字段 |
 

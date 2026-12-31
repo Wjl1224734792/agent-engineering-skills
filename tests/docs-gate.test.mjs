@@ -325,6 +325,15 @@ test('G5 flags an archived file missing from the index block, and fix turns it g
   assert.equal(green.code, 0, `fix 后应绿灯：${green.out}`);
 });
 
+test('归档目录 docs/历史/ 与阶段内 历史/ 不触发 G1/G2/G5（只读追溯，不进现行索引）', (t) => {
+  const root = cleanProject(t);
+  write(root, 'docs/历史/README.md', '# 历史文档归档（只读追溯）\n\n旧技术栈文档，不作现行依据。\n');
+  write(root, 'docs/历史/旧规范.md', '---\nstatus: archived\n---\n\n# 旧规范\n\n旧内容。\n');
+  write(root, `${PRD_DIR}/历史/PRD-old.md`, `# 旧版\n\n${'旧内容。\n'.repeat(450)}`);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 0, res.out);
+});
+
 test('G6 flags an ADR that is missing from ADR-索引.md', (t) => {
   const root = cleanProject(t);
   write(root, `${GOV}/adr/ADR-0001-演示决策.md`, '# ADR-0001 · 演示决策\n\n> 状态：接受\n> 日期：2026-10-01\n> 决策者：用户\n\n## 背景\n\n演示。\n');

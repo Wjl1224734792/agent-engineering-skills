@@ -76,10 +76,12 @@ test('manual 不写理由 → E-AC-MANUAL-NO-REASON exit 1', (t) => {
   assert.match(r.out, /E-AC-MANUAL-NO-REASON/);
 });
 
-test('history/ 与 archive/ 不参与 AC 扫描；config enabled=false 可关闭', (t) => {
+test('history/、archive/ 与 历史/ 不参与 AC 扫描；config enabled=false 可关闭', (t) => {
   const root = newProject(t);
   write(root, 'docs/01-需求/history/old.md', '- AC-777 旧基线\n');
   write(root, 'docs/07-治理/变更/archive/2026/old.md', '- AC-778 已归档\n');
+  write(root, 'docs/历史/old.md', '- AC-779 旧体系归档\n');
+  write(root, 'docs/01-需求/历史/old.md', '- AC-780 阶段内历史归档\n');
   const r1 = run([root]);
   assert.equal(r1.code, 0, r1.out);
   assert.match(r1.out, /skipped/);

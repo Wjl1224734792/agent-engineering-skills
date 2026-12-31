@@ -2,9 +2,9 @@
 
 <!-- 模板：DESIGN.md -->
 
-## DESIGN.md 模板（`.agents/designs/`，视觉唯一权威）
+## DESIGN.md 模板（`.agents/designs/DESIGN.md` 或 `.agents/designs/theme/DESIGN.md`，视觉与设计规范唯一权威）
 
-> 触发：有界面的项目必有。token/主题/布局框架只有这一个权威，页面文档与代码**引用不复制**；多主题参考稿放 `.agents/designs/theme/`，与 DESIGN.md 同一批变更改。主权收敛到主题 Provider（如 antd ConfigProvider token），禁全局组件类覆盖、禁第二套色板。
+> 触发：有界面的项目必有。token/主题/布局框架只有这一个权威，页面文档与代码**引用不复制**；多主题参考稿放 `.agents/designs/theme/`，与 DESIGN.md 同一批变更改。DESIGN.md 与 `.agents/rules/` 同属**规范层**（不是业务文档）：它管「必须遵守的视觉/设计标准」，业务流程与页面 IA/详设留在 `docs/`。主权收敛到主题 Provider（如 antd ConfigProvider token），禁全局组件类覆盖、禁第二套色板。
 
 ```markdown
 # DESIGN.md — <项目> 视觉规范（<主题模型一句话>）

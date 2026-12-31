@@ -115,6 +115,7 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 ## 9. 项目记忆、文档与规划（速查）
 
 - 先发现后创建；持久事实进仓库文档；临时状态放 `.agents/state/current.md`（可 gitignore）。
+- **位置边界**：**规范** = 根 `AGENTS.md`（全局规范 + 索引 + repo wiki 入口 + 命令矩阵）+ `.agents/rules/`（编码与开发规范正文）+ `.agents/designs/DESIGN.md`（含 `theme/`，视觉与设计规范）；**业务口径** = `docs/`（改什么先读什么）；**历史** = 归档目录（`docs/历史/`、`history/`、`archive/`，只读追溯）；**流程** = `.agents/skills/`；**工件** = `tmp/<run>/`。细则见 [doc-pipeline/README.md](references/doc-pipeline/README.md) §管辖范围。
 - 三类文档：活文档原地改（预算+拆册）、记录文档只增不改（薄索引+归档）、基线文档原地改+里程碑快照；现版路径永不带版本号。治理细则见 [documentation.md](references/documentation.md)；ADR 门槛见 [memory.md](references/memory.md)。
 - 口径类文档改动走就绪门禁（声明范围 → 机检 → 独立评审 → 凭据）；CR 一变更一文件、bug/feature 同轨、`depends` 驱动 backlog，见 [change-records.md](references/change-records.md)。
 - 评审分级/轮次/收敛见 [layers.md §5](references/layers.md)；外部 AI 评审见 [ai-code-review.md](references/ai-code-review.md)；人类协作与多分支合并（一 CR 一分支、短分支早合、main 常绿）见 [team-workflow.md](references/team-workflow.md)。
@@ -170,4 +171,4 @@ description: 通用项目全生命周期规范（纯指令即可完整执行，�
 
 ## 16. 规范自身的演进
 
-- 规则有害或过时：在项目里记录偏差与理由，修订本规范，不静默违反。每次修订递增版本并追加变更记录；当前 **1.12.0**，完整历史见 [references/skill-changelog.md](references/skill-changelog.md)；破坏性调整说明迁移方式。
+- 规则有害或过时：在项目里记录偏差与理由，修订本规范，不静默违反。每次修订递增版本并追加变更记录；当前 **1.13.0**，完整历史见 [references/skill-changelog.md](references/skill-changelog.md)；破坏性调整说明迁移方式。

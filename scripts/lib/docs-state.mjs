@@ -175,7 +175,7 @@ export function validateState(state) {
 
 /**
  * 列出参与哈希与检查的文档（相对项目根的 POSIX 路径）。
- * 跳过隐藏项、history/、archive/（基线快照不是现行口径）。
+ * 跳过隐藏项、history/、archive/、历史/（基线快照与历史归档不是现行口径）。
  */
 export function listDocs(root) {
   const out = [];
@@ -192,7 +192,7 @@ export function listDocs(root) {
       const abs = join(absDir, entry.name);
       const rel = relDir === '' ? entry.name : `${relDir}/${entry.name}`;
       if (entry.isDirectory()) {
-        if (entry.name === 'history' || entry.name === 'archive') continue;
+        if (entry.name === 'history' || entry.name === 'archive' || entry.name === '历史') continue;
         walk(abs, rel, depth + 1);
       } else if (entry.isFile() && entry.name.endsWith('.md')) {
         out.push(rel);
@@ -255,7 +255,7 @@ function matchAny(names, patterns, allowBasename = false) {
 }
 
 /** 阶段目录内需要跳过的子目录（快照 / 归档 / 草稿 / 治理记录 / 模板资产由各自门禁处理）。 */
-const PHASE_SKIP_DIRS = new Set(['history', 'archive', '_draft', '变更', '评审记录', 'adr', 'templates', 'assets']);
+const PHASE_SKIP_DIRS = new Set(['history', 'archive', '历史', '_draft', '变更', '评审记录', 'adr', 'templates', 'assets']);
 
 /**
  * 递归列出 01-需求 目录下的现版 markdown（相对路径，POSIX）。

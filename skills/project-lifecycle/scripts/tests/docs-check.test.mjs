@@ -124,6 +124,18 @@ test('check：归档 CR 的死链不报（正文只追加、不可改）', () =>
   } finally { f.cleanup(); }
 });
 
+test('check：docs/历史/ 归档目录（status: archived、死链、不进索引）不报 error', () => {
+  const f = fixture();
+  try {
+    baseRepo(f);
+    f.put('docs/历史/README.md', '# 历史文档归档\n\n旧体系文档，只读追溯。\n');
+    f.put('docs/历史/旧接口.md', '---\nstatus: archived\n---\n# 旧接口\n\n[已删](../已删.md)\n');
+    f.put('docs/03-契约/history/old.md', '# 旧快照\n\n[已删](../已删.md)\n');
+    const r = run(f.root, '--json');
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+  } finally { f.cleanup(); }
+});
+
 test('check：docs-gate 的 {version,snapshots} manifest 不误报', () => {
   const f = fixture();
   try {

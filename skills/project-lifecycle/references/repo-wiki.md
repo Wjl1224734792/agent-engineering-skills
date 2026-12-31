@@ -7,19 +7,23 @@
 ## 1. 分层模型（每层只写自己的事）
 
 ```text
-每轮自动加载 ──▶ 根 AGENTS.md            全局红线 + 全局规范条款 + 子系统总图 + 文档索引（≤100 行）
+每轮自动加载 ──▶ 根 AGENTS.md            全局规范（红线 + 短条款）+ 索引（子系统总图 → 模块 wiki + 文档「改什么先读什么」）+ 命令矩阵（命令速查）（≤100 行）
 进入模块目录 ──▶ <模块>/AGENTS.md        模块 wiki 页：功能/服务清单 + 数据资产 + 局部规范（≤150 行）
 进入子模块目录 ─▶ <模块>/<子模块>/AGENTS.md 可选：独立子系统/子包/命令链/规范边界的子页（由上级页链接，≤150 行）
-改该层代码前 ──▶ .agents/rules/*.md      规范正文（全局 1 份 + 每代码层级按需 1 份），AGENTS 留摘录 + 必读引导
+改该层代码前 ──▶ .agents/rules/*.md      编码与开发规范正文（全局 1 份 + 每代码层级按需 1 份），AGENTS 留摘录 + 必读引导
+改视觉/主题前 ─▶ .agents/designs/DESIGN.md 视觉与设计规范（含 theme/ 参考稿；与 rules 同属规范层，token/主题/布局框架唯一权威）
 任务触发时 ────▶ .agents/skills/*/       工作流技能（本技能所在层），按需加载
-要改业务口径 ──▶ docs/                   需求/架构/契约/测试等 SSOT，按索引点读
+要改业务口径 ──▶ docs/                   业务口径 SSOT：需求/架构/契约/测试等，按「改什么先读什么」索引点读
+历史 / 追溯 ───▶ 归档目录（docs/历史/、history/、archive/）  只读，不作现行依据；实现任务禁读
 能机检的 ─────▶ 本地门禁 / lint          沉到脚本；已承载条文删原文，CI-only 门禁至多留一句指针
 ```
+
+**边界一句话**：**规范** = 根 `AGENTS.md`（全局规范 + 索引 + repo wiki 入口 + 命令矩阵）+ `.agents/rules/`（编码与开发规范正文）+ `.agents/designs/DESIGN.md`（含 `theme/`，视觉与设计规范）——同属约束层；**业务口径** = `docs/`（改什么先读什么）；**历史** = 归档目录（`docs/历史/`、各域 `history/`、`**/archive/`），只读追溯；**流程** = `.agents/skills/`；**工件** = `tmp/<run>/`。
 
 - **深度规则（按实际分层，不设固定层数）**：默认根 + 一级模块（如 `backend/`、`frontend/`、monorepo 的 `packages/*`）；当某个模块内部出现**独立子系统 / 子包 / 独立命令链 / 独立规范边界**（如 `packages/app`、`backend/domain`、`apps/admin`），可以在该目录再建 `AGENTS.md` 子页，并由上级模块页链接过去。判据：一个目录值得有 AGENTS，当且仅当它有**独立的命令链或独立的规范边界**；只是代码组织分层（services/repositories/utils）不值得建页。每页仍受预算约束（≤150 行）；超限先拆子页或下沉 docs，不把整页糊成巨型入口。
 - **上级页收录子页**：根总图覆盖一级模块；模块页维护「子模块」表（一行一子模块 + 指针）；`wiki-check` 检查所有 `AGENTS.md` 页面的死链与指针，并检查子页是否被上级页收录。
 - **引用不复制**：下层不复制上层红线；AGENTS 不复制 rules/docs 正文，只留 ≤1 行摘录 + 指针。同一约束只在一处有权威正文。
-- **内容落位决策**：能写成 lint/门禁 → 沉脚本，已承载的条文删原文（CI-only 门禁至多留一句指向检查位置/命令的指针，不复述规则）；违反后果严重（安全/数据/阻塞协作）→ 红线条款（全局进根，局部进模块页）；「怎么写代码」的约束性条款 → 对应层 AGENTS，正文过长拆 `.agents/rules/`；流程/工艺 → skill；业务口径 → docs。
+- **内容落位决策**：能写成 lint/门禁 → 沉脚本，已承载的条文删原文（CI-only 门禁至多留一句指向检查位置/命令的指针，不复述规则）；违反后果严重（安全/数据/阻塞协作）→ 红线条款（全局进根，局部进模块页）；「怎么写代码」的约束性条款 → 对应层 AGENTS，正文过长拆 `.agents/rules/`；视觉/设计规范（token/主题/布局框架）→ `.agents/designs/DESIGN.md`（与 rules 同属规范层，不把色值写进 docs 或 rules）；流程/工艺 → skill；业务口径 → docs；历史文档 / 旧体系文档 → 归档目录（`docs/历史/`、`history/`、`archive/`），不进现行索引。
 - **规范不做成 skill**：skill 靠触发加载、可能漏触发；约束性条款必须写进其生效层级的 AGENTS（全局或模块/子模块）才稳定生效。skill 负责把规范「建起来、维护住」，不负责承载规范本身。
 
 ## 2. 根 AGENTS.md 骨架（≤100 行）
@@ -27,10 +31,11 @@
 ```markdown
 # AGENTS.md — <项目名>
 
-> 全局红线与规范权威在本文件；模块局部规则见各模块 AGENTS.md；
-> 规范正文在 .agents/rules/（改码前必读）；业务口径在 docs/。偏离就停下说明，不猜。
+> 全局红线与全局规范条款权威在本文件；模块局部规则见各模块 AGENTS.md；
+> 编码与开发规范正文在 .agents/rules/（改码前必读）；视觉与设计规范在 .agents/designs/DESIGN.md（改界面前必读）；
+> 业务口径在 docs/（改什么先读什么）；历史文档在归档目录（只读追溯）。偏离就停下说明，不猜。
 
-## 子系统总图
+## 子系统总图（指向模块 wiki）
 | 模块 | 一句话职责 | 模块 wiki |
 |---|---|---|
 | backend/ | 领域服务与 API | [backend/AGENTS.md](backend/AGENTS.md) |
@@ -41,15 +46,19 @@
 
 ## 全局规范条款（短条款直接写；长正文拆 rules 后此处只留必读引导）
 - 改代码前必读：.agents/rules/coding-standards.md（+ 所在模块 AGENTS 的必读引导）
+- 改界面/主题前必读：.agents/designs/DESIGN.md（或 theme/DESIGN.md）
 
-## 文档索引（改什么先读什么）
+## 文档索引（改什么先读什么；只列现行口径）
 | 改什么 | 先读什么 |
 |---|---|
 | 某模块代码 | 该模块 AGENTS.md + 其点名的 rules/docs |
 | 需求/验收口径 | docs/<需求文档> |
 | 接口/表结构 | docs/<契约或数据模型文档> |
+| 视觉/主题/布局框架 | .agents/designs/DESIGN.md |
 
-## 命令速查
+> 历史/旧体系文档在归档目录（`docs/历史/`、各域 `history/`、`**/archive/`），只读追溯，不进本表。
+
+## 命令矩阵（命令速查）
 <install / run / test / lint / typecheck / build，真实可跑>
 ```
 
@@ -100,8 +109,11 @@
 |---|---|---|
 | 全局约束（所有代码适用） | 根 AGENTS 条款；正文长 → `.agents/rules/coding-standards.md` | 命名、错误处理、日志、安全基线 |
 | 层级约束（只对某端/某层） | 模块 AGENTS 摘录 ≤5 条；正文 → `.agents/rules/<层>.md` | 后端数据访问（禁拼接 SQL、参数化、仓储边界）、前端实看验证 |
+| 视觉 / 设计规范（token、主题、布局框架） | `.agents/designs/DESIGN.md`（或 `theme/DESIGN.md`）+ `theme/` 参考稿；页面文档只引用不复制 | 色值、字阶、暗色主题、布局框架冻结节 |
 | 数据口径（表结构/字段语义） | schema 文件为权威源；模块 AGENTS 数据资产表做映射；语义解释进 docs 数据模型 | 表用途、schema 位置、迁移位置 |
 | 可机检约束 | lint/门禁脚本（已承载条文删原文；CI-only 门禁至多留一句指针） | 禁 raw SQL 模式、孤儿路由 |
+
+**边界**：规范层 = 根/模块 `AGENTS.md`（全局规范 + 索引 + repo wiki 入口 + 命令矩阵）+ `.agents/rules/`（编码与开发规范正文）+ `.agents/designs/DESIGN.md`（视觉与设计规范，含 `theme/`）。`docs/` 只放业务口径（改什么先读什么）；历史文档统一进归档目录（`docs/历史/`、各域 `history/`、`**/archive/`），只读追溯，不进现行索引与实现必读。
 
 `.agents/rules/*.md` 头部用 frontmatter 声明作用域（`read: dir` + `scope: backend/**`，见 [documentation.md §4.1](documentation.md)）；AGENTS 本身**不加 frontmatter**（宿主原样注入）。
 
@@ -138,6 +150,8 @@
 - [ ] ✅ 每个一级模块目录都有 AGENTS.md；根总图与实际一级模块一一对应
 - [ ] ✅ 所有 AGENTS 页（根 / 模块 / 子模块）的表格指针与相对链接可达；子模块页被上级页收录
 - [ ] ✅ AGENTS 无 frontmatter；行数在预算内（根 100 / 模块与子模块 150）
+- [ ] ❌ 根 AGENTS 含全局规范 + 文档索引 + repo wiki 入口（子系统总图）+ 命令矩阵；编码规范在 `.agents/rules/`、视觉规范在 `.agents/designs/DESIGN.md`，未混进 `docs/`
+- [ ] ❌ 历史文档在归档目录（`docs/历史/` / `history/` / `archive/`），未混进现行索引或实现必读
 - [ ] ❌ 模块页没有复制根红线；有 schema/SQL 的模块写了数据资产节且未抄字段清单
 - [ ] ❌ 受影响核心场景的运行链路与代码同批更新；锚点文件存在；失败分支有测试或显式未验证
 - [ ] ❌ 命令速查真实可跑（人工跑一遍，脚本无法判定语义）

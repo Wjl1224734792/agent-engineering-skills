@@ -9,10 +9,10 @@
 
 | 档位 | 建什么 | 触发判据 | 成本 |
 |---|---|---|---|
-| **T0** | 根 `AGENTS.md` ≤100 行：红线 / 子系统总图 / 命令速查 / 文档索引 | **所有项目默认** | 每轮注入 |
+| **T0** | 根 `AGENTS.md` ≤100 行：全局规范（红线 + 短条款）/ 索引（文档索引 + 子系统总图 → repo wiki）/ 命令矩阵（命令速查） | **所有项目默认** | 每轮注入 |
 | **T1** | T0 + `docs/project/` 六件薄记忆（架构 / 决策 / 运行手册 / 变更日志 / 健康 / 宪法），每件 ≤120 行，摘要 + 链接 | 有持续维护需求——多数仓库的实际落点 | 低 |
 | **T2** | T1 + 每轮变更包（`01-approval` / `02-spec` / `02-impact` / `03-plan` / `04-evidence` / `05-record`） | 需要可追溯的变更留痕，但不必建七阶段 | 中 |
-| **T3** | T2 + `docs/01-需求 … 07-治理` 全量 + `docs/README.md` 地图 + 各域 `history/` | 新项目从零 / L 级需求 / 合规审计 / 多端或多人并行 / 仓库已有七阶段树 | 高（需门禁） |
+| **T3** | T2 + `docs/01-需求 … 07-治理` 全量 + `docs/README.md` 地图 + 各域 `history/` + 归档目录（`docs/历史/` 等） | 新项目从零 / L 级需求 / 合规审计 / 多端或多人并行 / 仓库已有七阶段树 | 高（需门禁） |
 
 - 配置写在目标仓 `.agents/docs.config.json` 的 `docTier`（缺省按 `1` 处理；`--tier` 可临时覆盖）。
 - 脚本只在 `< 3` / `>= 3` 分叉：T2 的变更包是流程约定，不额外开机检。
@@ -35,6 +35,8 @@
 
 - `docs/README.md` 是**文档地图**（每目录一行 + 状态 + 入口），不是文件清单；新增 / 删除 / 重命名文档必须同步它。
 - 各域 `history/` 只放基线快照（不可变 + `manifest.json`），现版路径永不带版本号（[documentation.md §6](documentation.md)）。
+- **规范层与文档层的边界**：根 `AGENTS.md` = 全局规范 + 索引 + repo wiki 入口 + 命令矩阵；`.agents/rules/` = **编码与开发规范正文**；`.agents/designs/DESIGN.md`（或 `.agents/designs/theme/DESIGN.md`）= **视觉与设计规范**，与 rules 同属规范层；`docs/` = **业务口径 SSOT**（「改什么先读什么」）。规范正文不写进 `docs/`，业务口径不写进 rules/DESIGN。
+- **历史文档归档**：旧体系 / 旧技术栈的整树文档进 `docs/历史/`（只读追溯，README 说明归档范围）；基线快照进各域 `history/`（[documentation.md §6](documentation.md)）；已关闭 CR / 评审记录进 `07-治理/**/archive/`（[documentation.md §5.4](documentation.md)）。归档目录不进「改什么先读什么」与现行索引，实现任务禁读。
 - 写作规范、SSOT 地图与改名联动表的完整版在 [doc-pipeline/README.md](doc-pipeline/README.md)；写具体文档前先读它，不凭记忆写。
 - **部署是 `delivery` 门**：`docs-state` 里 `部署` 阶段 `gate=delivery`（不拦开发，先开档记现状），`01-需求 … 07-治理` 为 `gate=dev`；交付前用 `docs-ready check --gate delivery` 收口。
 - `scripts/templates/t3/` 六件是轻量场景骨架；完整模板以 `doc-pipeline/templates/` 为准，不重复维护正文。
@@ -43,10 +45,10 @@
 
 1. **盘点**：通读 `README` / 现有文档 / 代码骨架 / 门禁，产出带 `file:line` 证据的现状表：每份文档应落哪一阶段、是否过时、与代码是否一致。
 2. **判档**：按 §1 定 T0 / T1 / T2 / T3，写一句理由；用户没同意就不要擅自升到 T3。
-3. **落位映射表**（需拍板）：`现有文件 → docs/0X-阶段/`，动作列写 `mv` / 合并 / 归档 / 删；归属有争议的列进评审记录等用户拍板。
+3. **落位映射表**（需拍板）：`现有文件 → docs/0X-阶段/`，动作列写 `mv` / 合并 / 归档 / 删；「归档」一律进归档目录（`docs/历史/` 或对应 `archive/`）并更新其 README，**历史文档不混进现行目录树**；归属有争议的列进评审记录等用户拍板。
 4. **`git mv` 迁移**：保历史，禁复制正文；迁完全局搜旧路径（含根 `AGENTS.md` 与 `docs/README.md`）。
 5. **补缺**：按 §2 补目录与索引骨架，**宁缺勿空壳**——不手建 `.gitkeep` 充数（`doc-init` 骨架自带的占位由脚本管理，补上首篇文档后删），不写 `{{占位}}`、不写「待补」。一边补一边把在做的 M/L 项落成 CR（`变更/` + `开放项.md`，规则见 [change-records.md](change-records.md)）。
-6. **三处索引同步**：`docs/README.md` 地图 + 根 `AGENTS.md` 文档索引 + 各域 `history/README.md`（有快照时）。
+6. **三处索引同步**：`docs/README.md` 地图 + 根 `AGENTS.md` 文档索引 + 各域 `history/README.md`（有快照时）；有 `docs/历史/` 时同步其 README（只说明归档范围，不进现行索引）。
 7. **记基线债务**：存量项目先跑 `docs-gate --baseline-write`，把超限与缺依据记成清单，此后**只减不增**。
 8. **出口自检**：能否回答「改需求 / 架构 / 契约 / 表结构 / 页面 / 测试分别先读什么」；核心场景能不能说出「从入口到副作用经过谁、失败怎么补偿」；答不出的那一格就是还没建好。
 
@@ -132,7 +134,7 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | `docs-ready.mjs <root> approve --review <记录>` | 评审通过后 | 缺机读块 / `kind` 非 `docs|pre` / 未进评审状态表 / 哈希过期都会拒签 |
 | `doc-snapshot.mjs <doc> --next vX.Y` | 基线冻结（范围 / 验收 / 契约口径 major 变化） | **先快照再改口径**；快照文件禁手改（G8 会报） |
 
-**没有脚本时**：按 [documentation.md §8.2](documentation.md) 的 16 项人工清单逐项核对 + 一份独立评审记录 + 自写凭据（状态 / 指纹 / 评审引用 / 时间）。少一项都算没做，不许因为「没脚本」跳过。
+**没有脚本时**：按 [documentation.md §8.2](documentation.md) 的 17 项人工清单逐项核对 + 一份独立评审记录 + 自写凭据（状态 / 指纹 / 评审引用 / 时间）。少一项都算没做，不许因为「没脚本」跳过。
 
 ## 7. 分工与反模式
 
@@ -160,3 +162,4 @@ node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 
 | 把 blocking 降成 medium/low 来收敛 | 数字好看，缺陷留着 | 六条 blocking 判据是实质性的；降级写理由 |
 | 缺层不显式 | 以为有人管，实际没人承担 | 在 CR/ADR/AGENTS 写明由谁兼；门禁按缺失处理 |
 | 索引不同步 | `E-UNINDEXED`、检索失效 | 三处索引同步写进收尾清单 |
+| 历史文档混在现行目录 / 把历史当现行口径 | 现行索引膨胀、实现按旧口径漂移 | 历史文档进归档目录（`docs/历史/`、`history/`、`archive/`）；实现任务禁读 |

@@ -328,6 +328,17 @@ test('approve issues a receipt, status reports READY, and a doc edit turns it st
   assert.equal(run([root, 'status', '--json']).status, 1, 'status must fail while stale');
 });
 
+test('docs/历史/ archive edits do not invalidate the receipt', (t) => {
+  const root = stageReady(t);
+  write(root, 'docs/历史/README.md', '# 历史文档归档（只读追溯）\n\n旧体系文档，不作现行依据。\n');
+  write(root, 'docs/历史/旧接口.md', '# 旧接口\n\n旧口径。\n');
+  assert.equal(run([root, 'approve', '--review', REVIEW]).status, 0);
+  write(root, 'docs/历史/旧接口.md', '# 旧接口\n\n改了一行历史归档。\n');
+  const res = run([root, 'check', '--json']);
+  assert.equal(res.status, 0, `改历史归档不应让收据失效：${res.stdout}`);
+  assert.equal(JSON.parse(res.stdout).ok, true);
+});
+
 test('CR status flips and open-item edits do not invalidate the receipt; spec edits do', (t) => {
   const root = stageReady(t);
   assert.equal(run([root, 'approve', '--review', REVIEW]).status, 0);
@@ -561,6 +572,7 @@ test('prd/ 与 frd/ 子目录被递归识别，history / archive / _draft 被跳
   // 历史快照 / 归档 / 草稿不应被当作现版需求文档检查（含占位符也不报错）
   write(root, 'docs/01-需求/history/PRD-old.md', '# 旧版\n\n{{PLACEHOLDER}}\n');
   write(root, 'docs/01-需求/archive/PRD-archive.md', '# 归档\n\nTBD\n');
+  write(root, 'docs/01-需求/历史/PRD-legacy.md', '# 历史归档\n\n{{PLACEHOLDER}}\n');
   write(root, 'docs/01-需求/prd/_draft/PRD-draft.md', '# 草稿\n\n{{TBD}}\n');
   const res = run([root, 'check', '--json']);
   assert.equal(res.status, 0, res.stdout);

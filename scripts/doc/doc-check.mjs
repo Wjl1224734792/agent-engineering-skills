@@ -74,8 +74,8 @@ const mdFiles = [];
 walkMd(root, mdFiles);
 let checkedLinks = 0;
 for (const file of mdFiles) {
-  // 归档 CR 正文只追加、不可改：跳过死链扫描（旧链接可能已随契约删除）。
-  if (/(^|\/)变更\/archive\//.test(rel(root, file))) continue;
+  // 归档区（历史文档 / 基线快照 / 已关闭 CR）只读不可改：跳过死链扫描（旧链接可能已随契约删除）。
+  if (/(^|\/)(历史|history|archive)\//.test(rel(root, file))) continue;
   // 评审记录/README.md 已停建，存量文件不再维护，也不检查其旧链接。
   if (/(^|\/)07-治理\/评审记录\/README\.md$/.test(rel(root, file))) continue;
   const text = readFileSync(file, 'utf8');
@@ -115,6 +115,8 @@ if (existsSync(docsReadme)) {
       if (/^docs\/07-治理\/[^/]+\.md$/.test(fromRoot)) continue;
       // 评审记录/README.md 已停建（纯冗余索引），存量文件不再要求进大地图。
       if (fromRoot === 'docs/07-治理/评审记录/README.md') continue;
+      // 归档目录（docs/历史/、各域 history/、**/archive/）不进现行索引。
+      if (/(^|\/)(历史|history|archive)\//.test(fromRoot)) continue;
       indexedFiles++;
       const fromDocs = rel(join(root, 'docs'), file);
       if (!indexText.includes(fromDocs) && !indexText.includes(fromRoot)) {
